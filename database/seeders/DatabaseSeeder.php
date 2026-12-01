@@ -75,18 +75,18 @@ class DatabaseSeeder extends Seeder
             SettingDatabaseSeeder::class,
 
             // Subscriptions
-            // SubscriptionDatabaseSeeder::class,
+            SubscriptionDatabaseSeeder::class,
 
             // PG & Rooms — needs users, countries/states/cities
-            // PgManagementDatabaseSeeder::class,
-            // RoomDatabaseSeeder::class,
-            // ServiceDatabaseSeeder::class,
-            // TenantDatabaseSeeder::class,
-            // PaymentDatabaseSeeder::class,
-            // ComplaintDatabaseSeeder::class,
-            // MaintenanceDatabaseSeeder::class,
-            // FoodMenuDatabaseSeeder::class,
-            // ReportDatabaseSeeder::class,
+            PgManagementDatabaseSeeder::class,
+            RoomDatabaseSeeder::class,
+            ServiceDatabaseSeeder::class,
+            TenantDatabaseSeeder::class,
+            PaymentDatabaseSeeder::class,
+            ComplaintDatabaseSeeder::class,
+            MaintenanceDatabaseSeeder::class,
+            FoodMenuDatabaseSeeder::class,
+            ReportDatabaseSeeder::class,
         ]);
 
         // ── Demo data: one record per remaining entity table ──────────────
