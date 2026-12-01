@@ -185,7 +185,7 @@ class UserController extends Controller
             $userProfile->user_id = $user->id;
             $userProfile->firstname = ucwords($request->firstname);
             $userProfile->lastname = ucwords($request->lastname);
-            $userProfile->date_of_birth = (! empty($request->dateofbirth)) ? date('Y-m-d', strtotime($request->dateofbirth)) : null;
+            $userProfile->date_of_birth = parseDisplayDate($request->dateofbirth);
             $userProfile->state_id = $request->filled('state_id') ? (int) $request->state_id : null;
             $userProfile->city_id = $request->filled('city_id') ? (int) $request->city_id : null;
             $userProfile->parent_id = $request->filled('parent_id') ? (int) $request->parent_id : null;
@@ -236,15 +236,30 @@ class UserController extends Controller
         }
     }
 
+    private function canManageUser(User $target): bool
+    {
+        $auth = Auth::user();
+
+        if (! $auth || $auth->hasRole('Super_Admin')) {
+            return true;
+        }
+
+        $pgIds = PgManagement::where('owner_id', $auth->id)->pluck('id');
+
+        return DB::table('tenants')
+            ->where('user_id', $target->id)
+            ->whereIn('pg_id', $pgIds)
+            ->whereNull('deleted_at')
+            ->exists();
+    }
+
     public function show($id)
     {
         $user = User::findByAnyKey($id);
-        if ($user) {
-            $user->load('profile.state', 'profile.city');
-        }
-        if (! $user) {
+        if (! $user || ! $this->canManageUser($user)) {
             return redirect()->route('users.index')->with('error', 'User not found');
         }
+        $user->load('profile.state', 'profile.city');
 
         $userRole = $user->roles->pluck('name')->toArray();
         $userProfile = $user->profile;
@@ -262,7 +277,7 @@ class UserController extends Controller
     public function edit($id)
     {
         $user = User::findByAnyKey($id);
-        if (! $user) {
+        if (! $user || ! $this->canManageUser($user)) {
             return redirect()->route('users.index')->with('error', 'User not found');
         }
 
@@ -315,7 +330,7 @@ class UserController extends Controller
             $user = null;
 
             $user = User::findByAnyKey($id);
-            if (! $user) {
+            if (! $user || ! $this->canManageUser($user)) {
                 DB::rollback();
 
                 if ($request->ajax()) {
@@ -360,7 +375,7 @@ class UserController extends Controller
             $newRoles = $request->input('roles');
             $newFirstname = ucwords($request->firstname);
             $newLastname = ucwords($request->lastname);
-            $newDateOfBirth = (! empty($request->dateofbirth)) ? date('Y-m-d', strtotime($request->dateofbirth)) : null;
+            $newDateOfBirth = parseDisplayDate($request->dateofbirth);
 
             // Check if any changes were made
             $hasChanges = false;
@@ -526,7 +541,7 @@ class UserController extends Controller
                 }
             }
 
-            if (! $user) {
+            if (! $user || ! $this->canManageUser($user)) {
                 DB::rollback();
 
                 return response()->json([
@@ -876,7 +891,7 @@ class UserController extends Controller
             $profile = UserProfile::firstOrNew(['user_id' => $user->id]);
             $profile->firstname = $firstname;
             $profile->lastname = $lastname;
-            $profile->date_of_birth = $request->date_of_birth;
+            $profile->date_of_birth = parseDisplayDate($request->date_of_birth);
             $profile->address = $request->address;
             $profile->save();
 

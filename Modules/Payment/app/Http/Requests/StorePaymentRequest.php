@@ -2,14 +2,22 @@
 
 namespace Modules\Payment\Http\Requests;
 
+use App\Traits\NormalizesDisplayDates;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class StorePaymentRequest extends FormRequest
 {
+    use NormalizesDisplayDates;
+
     public function authorize(): bool
     {
         return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $this->normalizeDisplayDates(['payment_date']);
     }
 
     public function rules(): array

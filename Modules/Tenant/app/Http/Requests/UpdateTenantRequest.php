@@ -2,20 +2,36 @@
 
 namespace Modules\Tenant\Http\Requests;
 
+use App\Traits\NormalizesDisplayDates;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Modules\Tenant\Models\Tenant;
 
 class UpdateTenantRequest extends FormRequest
 {
+    use NormalizesDisplayDates;
+
     public function authorize(): bool
     {
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $this->normalizeDisplayDates(['date_of_birth', 'checkin_date', 'expected_checkout_date']);
+    }
+
     public function rules(): array
     {
-        $id = Tenant::findByAnyKey($this->route('tenant') ?? $this->input('id'))?->id;
+        $tenant = Tenant::findByAnyKey($this->route('tenant') ?? $this->input('id'));
+        $id = $tenant?->id;
+        $pgId = $this->input('pg_id') ?: $tenant?->pg_id;
+        $user = $this->user();
+        $pgRule = Rule::exists('pg_management', 'id')->whereNull('deleted_at');
+
+        if ($user && $user->hasRole('Pg_Admin')) {
+            $pgRule->where('owner_id', $user->id);
+        }
 
         return [
             'name' => [
@@ -42,15 +58,21 @@ class UpdateTenantRequest extends FormRequest
             'address' => ['nullable', 'string'],
             'status' => ['nullable', 'string', 'in:active,inactive,Active,Inactive'],
 
-            'pg_id' => ['nullable', 'integer', 'exists:pg_management,id,deleted_at,NULL'],
-            'room_id' => ['nullable', 'integer', 'exists:pg_rooms,id,deleted_at,NULL'],
+            'pg_id' => ['nullable', 'integer', $pgRule],
+            'room_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('pg_rooms', 'id')
+                    ->whereNull('deleted_at')
+                    ->where('pg_id', $pgId),
+            ],
             'bed_no' => ['nullable', 'string', 'max:20'],
-            'date_of_birth' => ['nullable', 'date_format:d-m-Y'],
+            'date_of_birth' => ['nullable', 'date_format:Y-m-d'],
             'gender' => ['nullable', 'string', 'in:Male,Female,Other'],
             'occupation' => ['nullable', 'string', 'max:100'],
 
-            'checkin_date' => ['nullable', 'date_format:d-m-Y'],
-            'expected_checkout_date' => ['nullable', 'date_format:d-m-Y', 'after_or_equal:checkin_date'],
+            'checkin_date' => ['nullable', 'date_format:Y-m-d'],
+            'expected_checkout_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:checkin_date'],
             'monthly_rent' => ['nullable', 'numeric', 'min:0'],
             'security_deposit' => ['nullable', 'numeric', 'min:0'],
             'payment_method' => ['nullable', 'string', 'max:50'],

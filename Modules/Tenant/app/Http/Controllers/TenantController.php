@@ -3,7 +3,6 @@
 namespace Modules\Tenant\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use Carbon\Carbon;
 use Exception;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -11,6 +10,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Modules\Payment\Models\Payment;
 use Modules\PgManagement\Models\PgManagement;
+use Modules\Room\Models\Room;
 use Modules\Tenant\Http\Requests\DeleteTenantRequest;
 use Modules\Tenant\Http\Requests\StoreTenantRequest;
 use Modules\Tenant\Http\Requests\UpdateTenantRequest;
@@ -49,6 +49,10 @@ class TenantController extends Controller
                 });
             }
 
+            if ($roomId = request('filter_room')) {
+                $query->where('room_id', $roomId);
+            }
+
             return DataTables::of($query)
                 ->addIndexColumn()
                 ->addColumn('pg_name', function ($row) {
@@ -71,7 +75,12 @@ class TenantController extends Controller
                 ->make(true);
         }
 
-        return view('tenant::index');
+        $user = auth()->user();
+        $roomQuery = Room::with('pg')->select('id', 'pg_id', 'room_no')
+            ->when($user->hasRole('Pg_Admin'), fn ($q) => $q->whereHas('pg', fn ($sq) => $sq->where('owner_id', $user->id)))
+            ->orderBy('room_no');
+
+        return view('tenant::index', ['roomList' => $roomQuery->get()]);
     }
 
     public function create()
@@ -108,10 +117,7 @@ class TenantController extends Controller
                 $user->assignRole($tenantRole);
             }
 
-            // Helper to convert DD-MM-YYYY to Y-m-d
-            $convertDate = function ($val) {
-                return (! empty($val)) ? date('Y-m-d', strtotime(str_replace('/', '-', $val))) : null;
-            };
+            $convertDate = fn ($val) => parseDisplayDate($val);
 
             // Create UserProfile
             UserProfile::create([
@@ -225,14 +231,16 @@ class TenantController extends Controller
         }
         $tenant = $query->firstOrFail();
 
-        $tenant->formatted_date_of_birth = $tenant->date_of_birth ? Carbon::parse($tenant->date_of_birth)->format('d-m-Y') : '';
-        $tenant->formatted_checkin_date = $tenant->checkin_date ? Carbon::parse($tenant->checkin_date)->format('d-m-Y') : '';
-        $tenant->formatted_expected_checkout_date = $tenant->expected_checkout_date ? Carbon::parse($tenant->expected_checkout_date)->format('d-m-Y') : '';
+        $tenant->formatted_date_of_birth = formatDisplayDate($tenant->date_of_birth, '');
+        $tenant->formatted_checkin_date = formatDisplayDate($tenant->checkin_date, '');
+        $tenant->formatted_expected_checkout_date = formatDisplayDate($tenant->expected_checkout_date, '');
 
-        $pgList = PgManagement::select('id', 'pg_name')
-            ->where('status', 'active')
-            ->orderBy('pg_name')
-            ->get();
+        $pgQuery = PgManagement::select('id', 'pg_name')
+            ->where('status', 'active');
+        if ($user->hasRole('Pg_Admin')) {
+            $pgQuery->where('owner_id', $user->id);
+        }
+        $pgList = $pgQuery->orderBy('pg_name')->get();
 
         return view('tenant::edit', compact('tenant', 'pgList'));
     }

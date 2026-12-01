@@ -92,7 +92,12 @@ class EmailController extends Controller
     public function editConfig($id)
     {
         try {
-            $config = EmailConfig::with('pg')->byAnyKey($id)->first();
+            $user = auth()->user();
+            $query = EmailConfig::with('pg')->byAnyKey($id);
+            if ($user->hasRole('Pg_Admin')) {
+                $query->whereHas('pg', fn ($q) => $q->where('owner_id', $user->id));
+            }
+            $config = $query->first();
             if ($config) {
                 return response()->json(['status_code' => 200, 'message' => 'Edit config', 'result' => $config]);
             }
@@ -107,7 +112,12 @@ class EmailController extends Controller
     {
         DB::beginTransaction();
         try {
-            $config = EmailConfig::byAnyKey($id)->firstOrFail();
+            $user = auth()->user();
+            $query = EmailConfig::byAnyKey($id);
+            if ($user->hasRole('Pg_Admin')) {
+                $query->whereHas('pg', fn ($q) => $q->where('owner_id', $user->id));
+            }
+            $config = $query->firstOrFail();
             $data = $request->validated();
             $data['updated_by'] = auth()->id();
 
@@ -126,7 +136,12 @@ class EmailController extends Controller
     public function destroyConfig(DeleteEmailConfigRequest $request, $id)
     {
         try {
-            $config = EmailConfig::byAnyKey($id)->firstOrFail();
+            $user = auth()->user();
+            $query = EmailConfig::byAnyKey($id);
+            if ($user->hasRole('Pg_Admin')) {
+                $query->whereHas('pg', fn ($q) => $q->where('owner_id', $user->id));
+            }
+            $config = $query->firstOrFail();
             $config->update(['deleted_by' => auth()->id()]);
             $config->delete();
 

@@ -3,6 +3,7 @@
 namespace Modules\Email\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreEmailConfigRequest extends FormRequest
 {
@@ -13,8 +14,15 @@ class StoreEmailConfigRequest extends FormRequest
 
     public function rules(): array
     {
+        $user = $this->user();
+        $pgRule = Rule::exists('pg_management', 'id')->whereNull('deleted_at');
+
+        if ($user && $user->hasRole('Pg_Admin')) {
+            $pgRule->where('owner_id', $user->id);
+        }
+
         return [
-            'pg_id' => 'required|exists:pg_management,id,deleted_at,NULL',
+            'pg_id' => ['required', 'integer', $pgRule],
             'sender_email' => 'required|email',
             'sender_name' => 'nullable|string|max:255',
             'subject_prefix' => 'nullable|string|max:100',

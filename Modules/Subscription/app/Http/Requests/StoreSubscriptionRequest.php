@@ -2,14 +2,22 @@
 
 namespace Modules\Subscription\Http\Requests;
 
+use App\Traits\NormalizesDisplayDates;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class StoreSubscriptionRequest extends FormRequest
 {
+    use NormalizesDisplayDates;
+
     public function authorize(): bool
     {
         return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $this->normalizeDisplayDates(['start_date', 'end_date']);
     }
 
     public function rules(): array

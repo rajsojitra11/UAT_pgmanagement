@@ -2,11 +2,19 @@
 
 namespace Modules\User\Http\Requests;
 
+use App\Traits\NormalizesDisplayDates;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class StoreUserRequest extends FormRequest
 {
+    use NormalizesDisplayDates;
+
+    protected function prepareForValidation(): void
+    {
+        $this->normalizeDisplayDates(['dateofbirth']);
+    }
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -20,6 +28,13 @@ class StoreUserRequest extends FormRequest
      */
     public function rules(): array
     {
+        $user = $this->user();
+        $pgRule = Rule::exists('pg_management', 'id')->whereNull('deleted_at');
+
+        if ($user && $user->hasRole('Pg_Admin')) {
+            $pgRule->where('owner_id', $user->id);
+        }
+
         return [
             'name_prefix' => 'nullable|string|max:20',
             'firstname' => 'required|string|max:255',
@@ -56,7 +71,7 @@ class StoreUserRequest extends FormRequest
             'status' => 'required|string|in:Active,InActive,Inactive',
             'dateofbirth' => 'nullable|date',
             'address' => 'nullable|string|max:1000',
-            'current_pg' => ['nullable', 'integer', 'exists:pg_management,id,deleted_at,NULL'],
+            'current_pg' => ['nullable', 'integer', $pgRule],
         ];
     }
 

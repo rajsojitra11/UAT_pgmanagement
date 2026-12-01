@@ -105,6 +105,7 @@
     <script src="{{ asset('assets-tw/vendor/js/jquery.validate.min.js') }}" defer></script>
     <script src="{{ asset('assets/js/jquery.repeater.min.js') }}" defer></script>
     <script src="{{ asset('assets-tw/vendor/js/select2.min.js') }}" defer></script>
+    <script src="{{ asset('assets-tw/js/erp-select2.js') }}?v={{ config('app.version', time()) }}" defer></script>
     <script src="{{ asset('assets-tw/js/erp-datatable.js') }}?v={{ config('app.version', time()) }}" defer></script>
 
     {{-- Page-specific scripts --}}

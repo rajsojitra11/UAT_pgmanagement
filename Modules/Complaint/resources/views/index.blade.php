@@ -20,12 +20,22 @@
 {{-- Filter Bar --}}
 <form id="filter_form" class="rounded-lg border border-zinc-200 bg-white p-4 shadow-sm mb-4" onsubmit="return false;">
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:items-end">
-        <div class="lg:col-span-6">
+        <div class="lg:col-span-4">
             <label class="block text-xs font-medium text-zinc-500 mb-1">{{ __('message.common.search') }}</label>
             <div class="flex h-9 rounded-md border border-zinc-200 bg-white focus-within:ring-2 focus-within:ring-zinc-900 focus-within:ring-offset-2 overflow-hidden">
                 <span class="inline-flex items-center px-3 bg-zinc-50 border-r border-zinc-200 text-zinc-400 text-xs"><i class="fa-solid fa-magnifying-glass"></i></span>
                 <input type="text" id="filterSearch" name="filter_search" placeholder="{{ __('complaint::message.search_placeholder') }}" class="flex-1 min-w-0 bg-transparent px-3 text-sm text-zinc-700 placeholder:text-zinc-400 focus:outline-none">
             </div>
+        </div>
+        <div class="lg:col-span-4">
+            <label class="block text-xs font-medium text-zinc-500 mb-1">{{ __('complaint::message.room') }}</label>
+            <select id="filterRoom" name="filter_room"
+                    class="w-full rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700 focus:border-zinc-500 focus:ring-1 focus:ring-zinc-500">
+                <option value="">{{ __('message.common.all') }}</option>
+                @foreach ($roomList as $room)
+                <option value="{{ $room->id }}">{{ $room->room_no }}@if ($room->pg) ({{ $room->pg->pg_name }})@endif</option>
+                @endforeach
+            </select>
         </div>
         <div class="lg:col-span-4 flex items-center gap-2 justify-end lg:col-start-9">
             <button type="button" class="search h-9 px-4 rounded-md bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800">{{ __('complaint::message.apply') }}</button>
@@ -252,6 +262,7 @@
                 url: window.URL_ROUTE,
                 data: function (d) {
                     d.filter_search = $('#filterSearch').val();
+                    d.filter_room = $('#filterRoom').val();
                 }
             },
             processing: true,

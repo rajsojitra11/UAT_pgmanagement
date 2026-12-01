@@ -15,9 +15,15 @@ class StoreNoticeboardRequest extends FormRequest
     public function rules(): array
     {
         $noticeType = $this->input('notice_type', 'image');
+        $user = $this->user();
+        $pgRule = Rule::exists('pg_management', 'id')->whereNull('deleted_at');
+
+        if ($user && $user->hasRole('Pg_Admin')) {
+            $pgRule->where('owner_id', $user->id);
+        }
 
         $rules = [
-            'pg_id' => ['required', 'exists:pg_management,id,deleted_at,NULL'],
+            'pg_id' => ['required', 'integer', $pgRule],
             'title' => [
                 'required',
                 'string',

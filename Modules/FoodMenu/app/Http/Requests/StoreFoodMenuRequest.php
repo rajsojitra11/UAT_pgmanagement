@@ -2,22 +2,36 @@
 
 namespace Modules\FoodMenu\Http\Requests;
 
+use App\Traits\NormalizesDisplayDates;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class StoreFoodMenuRequest extends FormRequest
 {
+    use NormalizesDisplayDates;
+
     public function authorize(): bool
     {
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $this->normalizeDisplayDates(['week_start_date', 'special_date']);
+    }
+
     public function rules(): array
     {
         $menuType = $this->input('menu_type', 'weekly');
+        $user = $this->user();
+        $pgRule = Rule::exists('pg_management', 'id')->whereNull('deleted_at');
+
+        if ($user && $user->hasRole('Pg_Admin')) {
+            $pgRule->where('owner_id', $user->id);
+        }
 
         $rules = [
-            'pg_id' => ['required', 'exists:pg_management,id,deleted_at,NULL'],
+            'pg_id' => ['required', 'integer', $pgRule],
             'menu_type' => ['required', 'in:weekly,special'],
             'title' => [
                 'required',

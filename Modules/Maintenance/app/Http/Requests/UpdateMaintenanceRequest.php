@@ -3,6 +3,8 @@
 namespace Modules\Maintenance\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Modules\PgManagement\Models\PgManagement;
 
 class UpdateMaintenanceRequest extends FormRequest
 {
@@ -13,8 +15,18 @@ class UpdateMaintenanceRequest extends FormRequest
 
     public function rules(): array
     {
+        $user = $this->user();
+        $complaintRule = Rule::exists('complaints', 'id')->whereNull('deleted_at');
+
+        if ($user && $user->hasRole('Pg_Admin')) {
+            $complaintRule->whereIn(
+                'pg_id',
+                PgManagement::where('owner_id', $user->id)->pluck('id')
+            );
+        }
+
         return [
-            'complaint_id' => 'required|exists:complaints,id,deleted_at,NULL',
+            'complaint_id' => ['required', 'integer', $complaintRule],
             'cost' => 'required|numeric|min:0',
             'proof' => 'nullable|file|mimes:jpg,jpeg,png,pdf,doc,docx|max:5120',
             'description' => 'nullable|string',

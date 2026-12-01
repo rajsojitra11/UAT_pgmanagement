@@ -2,24 +2,46 @@
 
 namespace Modules\Complaint\Http\Requests;
 
+use App\Traits\NormalizesDisplayDates;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateComplaintRequest extends FormRequest
 {
+    use NormalizesDisplayDates;
+
     public function authorize(): bool
     {
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $this->normalizeDisplayDates(['complaint_date']);
+    }
+
     public function rules(): array
     {
+        $user = $this->user();
+        $pgRule = Rule::exists('pg_management', 'id')->whereNull('deleted_at');
+
+        if ($user && $user->hasRole('Pg_Admin')) {
+            $pgRule->where('owner_id', $user->id);
+        }
+
         return [
-            'pg_id' => 'required|exists:pg_management,id,deleted_at,NULL',
-            'room_id' => 'required|exists:pg_rooms,id,deleted_at,NULL',
-            'service_category_id' => 'required|exists:service_categories,id,deleted_at,NULL',
-            'service_id' => 'required|exists:services,id,deleted_at,NULL',
-            'complaint_date' => 'nullable|date',
-            'note' => 'required|string',
+            'pg_id' => ['required', 'integer', $pgRule],
+            'room_id' => [
+                'required',
+                'integer',
+                Rule::exists('pg_rooms', 'id')
+                    ->whereNull('deleted_at')
+                    ->where('pg_id', $this->input('pg_id')),
+            ],
+            'service_category_id' => ['required', 'integer', 'exists:service_categories,id,deleted_at,NULL'],
+            'service_id' => ['required', 'integer', 'exists:services,id,deleted_at,NULL'],
+            'complaint_date' => ['nullable', 'date'],
+            'note' => ['required', 'string'],
         ];
     }
 

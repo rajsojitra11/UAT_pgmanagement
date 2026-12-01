@@ -761,6 +761,17 @@
         var el = typeof selector === 'string' ? document.querySelector(selector) : selector;
         if (!el) return;
 
+        // The global erp-select2 initializer may have already upgraded this
+        // <select>. Hand control back to the ERP searchable select so its
+        // advanced behaviour (cascade, prefetch, tags) keeps working.
+        if (el.tagName === 'SELECT' && window.jQuery && window.jQuery.fn && window.jQuery.fn.select2) {
+            try {
+                if (window.jQuery(el).data('select2')) {
+                    window.jQuery(el).select2('destroy');
+                }
+            } catch (e) { }
+        }
+
         var multiple = opts.multiple || false;
         var placeholder = opts.placeholder || 'Select...';
         var items = (opts.options || []).map(function (o) {

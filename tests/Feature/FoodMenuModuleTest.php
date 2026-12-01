@@ -30,6 +30,14 @@ it('renders the food menu index page', function () {
         ->assertSee('Food Menu');
 });
 
+it('loads the global select2 rollout on module pages', function () {
+    $this->get(route('foodmenu.index'))
+        ->assertOk()
+        ->assertSee('select2.min.js')
+        ->assertSee('erp-select2.js')
+        ->assertSee('filterPgId');
+});
+
 it('renders the food menu show page with translated detail heading', function () {
     $pg = PgManagement::factory()->create();
     $menu = FoodMenu::factory()->create(['pg_id' => $pg->id, 'user_id' => $this->user->id]);

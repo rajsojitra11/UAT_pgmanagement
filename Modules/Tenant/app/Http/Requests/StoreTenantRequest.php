@@ -2,17 +2,33 @@
 
 namespace Modules\Tenant\Http\Requests;
 
+use App\Traits\NormalizesDisplayDates;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreTenantRequest extends FormRequest
 {
+    use NormalizesDisplayDates;
+
     public function authorize(): bool
     {
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $this->normalizeDisplayDates(['date_of_birth', 'checkin_date', 'expected_checkout_date']);
+    }
+
     public function rules(): array
     {
+        $user = $this->user();
+        $pgRule = Rule::exists('pg_management', 'id')->whereNull('deleted_at');
+
+        if ($user && $user->hasRole('Pg_Admin')) {
+            $pgRule->where('owner_id', $user->id);
+        }
+
         return [
             // Step 1: User fields
             'name_prefix' => ['nullable', 'string', 'max:10'],
@@ -20,18 +36,24 @@ class StoreTenantRequest extends FormRequest
             'lastname' => ['nullable', 'string', 'max:255'],
             'email' => ['required', 'email', 'unique:users,email', 'max:255'],
             'mobile' => ['required', 'string', 'max:20', 'unique:users,mobile'],
-            'date_of_birth' => ['nullable', 'date_format:d-m-Y'],
+            'date_of_birth' => ['nullable', 'date_format:Y-m-d'],
             'gender' => ['nullable', 'string', 'in:Male,Female,Other'],
             'occupation' => ['nullable', 'string', 'max:100'],
 
             // Step 1: PG & Room
-            'pg_id' => ['required', 'integer', 'exists:pg_management,id,deleted_at,NULL'],
-            'room_id' => ['required', 'integer', 'exists:pg_rooms,id,deleted_at,NULL'],
+            'pg_id' => ['required', 'integer', $pgRule],
+            'room_id' => [
+                'required',
+                'integer',
+                Rule::exists('pg_rooms', 'id')
+                    ->whereNull('deleted_at')
+                    ->where('pg_id', $this->input('pg_id')),
+            ],
             'bed_no' => ['required', 'string', 'max:20'],
 
             // Step 2: Stay & Payment
-            'checkin_date' => ['nullable', 'date_format:d-m-Y'],
-            'expected_checkout_date' => ['nullable', 'date_format:d-m-Y', 'after_or_equal:checkin_date'],
+            'checkin_date' => ['nullable', 'date_format:Y-m-d'],
+            'expected_checkout_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:checkin_date'],
             'monthly_rent' => ['nullable', 'numeric', 'min:0'],
             'security_deposit' => ['required', 'numeric', 'min:0'],
             'payment_method' => ['nullable', 'string', 'max:50'],

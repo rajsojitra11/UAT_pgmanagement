@@ -11,6 +11,7 @@ use Modules\Maintenance\Http\Requests\StoreMaintenanceRequest;
 use Modules\Maintenance\Http\Requests\UpdateMaintenanceRequest;
 use Modules\Maintenance\Models\Maintenance;
 use Modules\PgManagement\Models\PgManagement;
+use Modules\Room\Models\Room;
 use Yajra\DataTables\DataTables;
 
 class MaintenanceController extends Controller
@@ -33,6 +34,10 @@ class MaintenanceController extends Controller
 
             if ($user->hasRole('Pg_Admin')) {
                 $query->whereHas('complaint.pg', fn ($q) => $q->where('owner_id', $user->id));
+            }
+
+            if ($roomId = request('filter_room')) {
+                $query->whereHas('complaint', fn ($q) => $q->where('room_id', $roomId));
             }
 
             return DataTables::of($query)
@@ -83,7 +88,12 @@ class MaintenanceController extends Controller
 
             $pgList = $query->get();
 
-            return view('maintenance::index', compact('pgList'));
+            $roomList = Room::with('pg')->select('id', 'pg_id', 'room_no')
+                ->when($user->hasRole('Pg_Admin'), fn ($q) => $q->whereHas('pg', fn ($sq) => $sq->where('owner_id', $user->id)))
+                ->orderBy('room_no')
+                ->get();
+
+            return view('maintenance::index', compact('pgList', 'roomList'));
         }
     }
 

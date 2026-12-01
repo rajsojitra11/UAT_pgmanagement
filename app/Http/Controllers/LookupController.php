@@ -155,9 +155,27 @@ class LookupController extends Controller
      */
     public function activeUsers(Request $request): JsonResponse
     {
+        $user = auth()->user();
+
         $rows = User::select('id', 'name', 'email')
             ->whereNull('deleted_at')
             ->where('status', 'Active')
+            ->when($user && ! $user->hasRole('Super_Admin'), function ($q) use ($user) {
+                $pgIds = PgManagement::where('owner_id', $user->id)
+                    ->whereNull('deleted_at')
+                    ->pluck('id');
+
+                $q->where(function ($scope) use ($user, $pgIds) {
+                    $scope->where('id', $user->id)
+                        ->orWhereExists(function ($sub) use ($pgIds) {
+                            $sub->selectRaw('1')
+                                ->from('tenants')
+                                ->whereColumn('tenants.user_id', 'users.id')
+                                ->whereIn('tenants.pg_id', $pgIds)
+                                ->whereNull('tenants.deleted_at');
+                        });
+                });
+            })
             ->when($request->filled('q'), fn ($q) => $q->where(function ($qq) use ($request) {
                 $term = $request->input('q');
                 $qq->where('name', 'like', '%'.$term.'%')

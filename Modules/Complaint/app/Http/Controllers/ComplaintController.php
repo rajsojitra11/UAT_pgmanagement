@@ -11,6 +11,7 @@ use Modules\Complaint\Http\Requests\StoreComplaintRequest;
 use Modules\Complaint\Http\Requests\UpdateComplaintRequest;
 use Modules\Complaint\Models\Complaint;
 use Modules\PgManagement\Models\PgManagement;
+use Modules\Room\Models\Room;
 use Modules\Service\Models\Service;
 use Modules\Service\Models\ServiceCategory;
 use Yajra\DataTables\DataTables;
@@ -35,6 +36,10 @@ class ComplaintController extends Controller
 
             if ($user->hasRole('Pg_Admin')) {
                 $query->whereHas('pg', fn ($q) => $q->where('owner_id', $user->id));
+            }
+
+            if ($roomId = request('filter_room')) {
+                $query->where('room_id', $roomId);
             }
 
             return DataTables::of($query)
@@ -83,14 +88,24 @@ class ComplaintController extends Controller
                 ->orderBy('service_category_name')
                 ->get();
 
-            return view('complaint::index', compact('pgList', 'categories'));
+            $roomList = Room::with('pg')->select('id', 'pg_id', 'room_no')
+                ->when($user->hasRole('Pg_Admin'), fn ($q) => $q->whereHas('pg', fn ($sq) => $sq->where('owner_id', $user->id)))
+                ->orderBy('room_no')
+                ->get();
+
+            return view('complaint::index', compact('pgList', 'categories', 'roomList'));
         }
     }
 
     public function show($id)
     {
         try {
-            $complaint = Complaint::with('pg', 'room', 'category', 'service')->byAnyKey($id)->first();
+            $user = auth()->user();
+            $query = Complaint::with('pg', 'room', 'category', 'service')->byAnyKey($id);
+            if ($user->hasRole('Pg_Admin')) {
+                $query->whereHas('pg', fn ($q) => $q->where('owner_id', $user->id));
+            }
+            $complaint = $query->first();
             if (! is_null($complaint)) {
                 return response()->json(['status_code' => 200, 'message' => 'View complaint', 'result' => $complaint]);
             } else {
@@ -123,7 +138,12 @@ class ComplaintController extends Controller
     public function edit($id)
     {
         try {
-            $complaint = Complaint::with('pg', 'room', 'category', 'service')->byAnyKey($id)->first();
+            $user = auth()->user();
+            $query = Complaint::with('pg', 'room', 'category', 'service')->byAnyKey($id);
+            if ($user->hasRole('Pg_Admin')) {
+                $query->whereHas('pg', fn ($q) => $q->where('owner_id', $user->id));
+            }
+            $complaint = $query->first();
             if (! is_null($complaint)) {
                 return response()->json(['status_code' => 200, 'message' => 'Edit complaint', 'result' => $complaint]);
             } else {
@@ -138,7 +158,12 @@ class ComplaintController extends Controller
     {
         DB::beginTransaction();
         try {
-            $complaint = Complaint::byAnyKey($id)->firstOrFail();
+            $user = auth()->user();
+            $query = Complaint::byAnyKey($id);
+            if ($user->hasRole('Pg_Admin')) {
+                $query->whereHas('pg', fn ($q) => $q->where('owner_id', $user->id));
+            }
+            $complaint = $query->firstOrFail();
             $data = $request->validated();
             $data['updated_by'] = auth()->id();
             $complaint->update($data);
@@ -156,7 +181,12 @@ class ComplaintController extends Controller
     public function destroy(DeleteComplaintRequest $request, $id)
     {
         try {
-            $complaint = Complaint::byAnyKey($id)->firstOrFail();
+            $user = auth()->user();
+            $query = Complaint::byAnyKey($id);
+            if ($user->hasRole('Pg_Admin')) {
+                $query->whereHas('pg', fn ($q) => $q->where('owner_id', $user->id));
+            }
+            $complaint = $query->firstOrFail();
             $data = $request->validated();
             $data['deleted_by'] = auth()->id();
 

@@ -14,8 +14,15 @@ class StoreRoomCategoryRequest extends FormRequest
 
     public function rules(): array
     {
+        $user = $this->user();
+        $pgRule = Rule::exists('pg_management', 'id')->whereNull('deleted_at');
+
+        if ($user && $user->hasRole('Pg_Admin')) {
+            $pgRule->where('owner_id', $user->id);
+        }
+
         return [
-            'pg_id' => ['required', 'exists:pg_management,id,deleted_at,NULL'],
+            'pg_id' => ['required', 'integer', $pgRule],
             'category_name' => [
                 'required',
                 'string',
