@@ -11,6 +11,7 @@ use Modules\PgManagement\Models\PgManagement;
 use Modules\Room\Models\Room;
 use Modules\Tenant\Models\Tenant;
 use Modules\User\Models\User;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -25,11 +26,16 @@ class PendingPaymentsTest extends TestCase
         parent::setUp();
 
         $this->user = User::factory()->create();
-        Role::firstOrCreate(
+        Permission::firstOrCreate(
+            ['name' => 'mobile-payment-list', 'guard_name' => 'web'],
+            ['title' => 'mobile-payment-list', 'title_tag' => 'mobile-payment-list']
+        );
+        $role = Role::firstOrCreate(
             ['name' => 'Pg_Admin', 'guard_name' => 'web'],
             ['title' => 'Pg_Admin', 'access_type' => 'both']
         );
-        $this->user->assignRole('Pg_Admin');
+        $role->syncPermissions(['mobile-payment-list']);
+        $this->user->assignRole($role);
         $this->actingAs($this->user);
         Sanctum::actingAs($this->user);
     }

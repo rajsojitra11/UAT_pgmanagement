@@ -3,7 +3,6 @@
 use App\Http\Controllers\ImpersonateController;
 use App\Http\Controllers\LookupController;
 use App\Http\Controllers\SessionController;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -24,25 +23,6 @@ Route::get('/css/erp-config.css', function () {
         ->header('Content-Type', 'text/css')
         ->header('Cache-Control', 'public, max-age=86400');
 })->name('css.config');
-
-Route::get('/db-info', function () {
-    return response()->json([
-        'domain' => request()->getHost(),
-        'database_name' => DB::connection()->getDatabaseName(),
-        'connection_name' => config('database.default'),
-        'host' => config('database.connections.'.config('database.default').'.host'),
-    ]);
-});
-Route::get('/clear-cache', function () {
-    Artisan::call('config:clear');
-    Artisan::call('route:clear');
-    Artisan::call('view:clear');
-    Artisan::call('cache:clear');
-    Artisan::call('optimize:clear');
-    echo 'Application cache has been cleared';
-
-    return redirect()->back();
-});
 
 // Session management API routes
 Route::middleware(['auth'])->group(function () {

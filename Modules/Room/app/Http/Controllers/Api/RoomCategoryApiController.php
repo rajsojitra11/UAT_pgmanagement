@@ -23,7 +23,7 @@ class RoomCategoryApiController extends Controller
     public function index()
     {
         $user = auth()->user();
-        $query = RoomCategory::with('pg');
+        $query = RoomCategory::query();
 
         if ($user->hasRole('Pg_Admin')) {
             $query->whereHas('pg', fn ($q) => $q->where('owner_id', $user->id));

@@ -4,6 +4,7 @@ namespace Modules\FoodMenu\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use Exception;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Modules\FoodMenu\Http\Requests\StoreFoodMenuRequest;
 use Modules\FoodMenu\Http\Requests\UpdateFoodMenuRequest;
@@ -169,7 +170,10 @@ class FoodMenuApiController extends Controller
                 return;
             }
 
-            $this->syncItemRow($foodMenu, null, $specialItems);
+            $existing = $this->loadItems($foodMenu);
+            $keepIds = [];
+            $this->syncItemGroup($foodMenu, $existing, null, $specialItems, $keepIds);
+            $this->deleteUnkeptItems($foodMenu, $keepIds, true);
 
             return;
         }
@@ -179,32 +183,57 @@ class FoodMenuApiController extends Controller
             return;
         }
 
+        $existing = $this->loadItems($foodMenu);
+        $keepIds = [];
         foreach (self::WEEKLY_DAYS as $day) {
-            $this->syncItemRow($foodMenu, $day, $weekItems[$day] ?? []);
+            $this->syncItemGroup($foodMenu, $existing, $day, $weekItems[$day] ?? [], $keepIds);
         }
+        $this->deleteUnkeptItems($foodMenu, $keepIds, false);
     }
 
-    private function syncItemRow(FoodMenu $foodMenu, ?string $day, array $payload): void
+    private function loadItems(FoodMenu $foodMenu): Collection
+    {
+        return FoodMenuItem::where('food_menu_id', $foodMenu->id)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+    }
+
+    private function deleteUnkeptItems(FoodMenu $foodMenu, array $keepIds, bool $nullDay): void
+    {
+        $query = FoodMenuItem::where('food_menu_id', $foodMenu->id)
+            ->whereIn('meal_time', self::MEAL_TIMES);
+
+        if ($nullDay) {
+            $query->whereNull('day');
+        } else {
+            $query->whereNotNull('day');
+        }
+
+        if ($keepIds !== []) {
+            $query->whereNotIn('id', $keepIds);
+        }
+
+        $query->delete();
+    }
+
+    private function syncItemGroup(FoodMenu $foodMenu, Collection $existing, ?string $day, array $payload, array &$keepIds): void
     {
         foreach (self::MEAL_TIMES as $meal) {
             $incoming = $this->normalizeItems($payload[$meal] ?? []);
             $sortOrder = 0;
 
-            $existing = FoodMenuItem::where('food_menu_id', $foodMenu->id)
-                ->where('meal_time', $meal)
-                ->where(fn ($q) => $day === null ? $q->whereNull('day') : $q->where('day', $day))
-                ->orderBy('sort_order')
-                ->orderBy('id')
-                ->get();
-
-            $keepIds = [];
+            $group = $existing->filter(function (FoodMenuItem $item) use ($day, $meal): bool {
+                return $item->meal_time === $meal
+                    && ($day === null ? $item->day === null : $item->day === $day);
+            })->values();
 
             foreach ($incoming as $entry) {
                 $sortOrder++;
 
                 $matched = null;
                 if ($entry['id'] !== null) {
-                    $matched = $existing->firstWhere('id', $entry['id']);
+                    $matched = $group->firstWhere('id', $entry['id']);
                 }
 
                 if ($matched) {
@@ -231,8 +260,6 @@ class FoodMenuApiController extends Controller
                 ]);
                 $keepIds[] = $item->id;
             }
-
-            $existing->whereNotIn('id', $keepIds)->each->delete();
         }
     }
 

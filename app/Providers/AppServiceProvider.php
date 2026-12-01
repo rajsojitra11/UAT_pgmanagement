@@ -4,8 +4,11 @@ namespace App\Providers;
 
 use App\Logging\ModuleChannelRegistrar;
 use App\Services\EnvManifest\EnvManifest;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -26,8 +29,40 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->configureRateLimiting();
         $this->setDynamicDatabaseByDomain();
         ModuleChannelRegistrar::register();
+    }
+
+    private function configureRateLimiting(): void
+    {
+        RateLimiter::for('mobile-otp-send', function (Request $request): array {
+            $identity = strtolower((string) $request->input('email')).'|'.($request->ip() ?? 'unknown');
+
+            return [
+                Limit::perMinute(3)->by($identity),
+                Limit::perDay(10)->by($identity),
+                Limit::perMinute(30)->by($request->ip() ?? 'unknown'),
+            ];
+        });
+
+        RateLimiter::for('mobile-otp-verify', function (Request $request): array {
+            $identity = strtolower((string) $request->input('email')).'|'.($request->ip() ?? 'unknown');
+
+            return [
+                Limit::perMinute(5)->by($identity),
+                Limit::perMinute(30)->by($request->ip() ?? 'unknown'),
+            ];
+        });
+
+        RateLimiter::for('mobile-login', function (Request $request): array {
+            $identity = strtolower((string) $request->input('email')).'|'.($request->ip() ?? 'unknown');
+
+            return [
+                Limit::perMinute(5)->by($identity),
+                Limit::perMinute(30)->by($request->ip() ?? 'unknown'),
+            ];
+        });
     }
 
     private function setDynamicDatabaseByDomain()

@@ -3,6 +3,7 @@
 namespace Modules\Payment\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +22,7 @@ class PaymentController extends Controller
     {
         $this->middleware('permission:payment-list|payment-create', ['only' => ['index', 'store']]);
         $this->middleware('permission:payment-create', ['only' => ['create', 'store']]);
-        $this->middleware('permission:payment-show', ['only' => ['show']]);
+        $this->middleware('permission:payment-show', ['only' => ['show', 'downloadPdf']]);
         $this->middleware('permission:payment-edit', ['only' => ['edit', 'update']]);
         $this->middleware('permission:payment-delete', ['only' => ['destroy']]);
     }
@@ -82,8 +83,12 @@ class PaymentController extends Controller
                     $delete = 'payment-delete';
                     $showURL = '';
                     $editURL = '';
+                    $pdf = $row->verified === 'verified'
+                        ? route('payment.pdf', $row->public_id)
+                        : null;
+                    $pdfPermission = 'payment-show';
 
-                    return view('layouts-tw.action', compact('row', 'show', 'edit', 'delete', 'showURL', 'editURL'));
+                    return view('layouts-tw.action', compact('row', 'show', 'edit', 'delete', 'showURL', 'editURL', 'pdf', 'pdfPermission'));
                 })
                 ->escapeColumns([])
                 ->make(true);
@@ -146,6 +151,25 @@ class PaymentController extends Controller
         } catch (Exception $e) {
             return response()->json(['status_code' => 500, 'message' => 'Something went wrong. Please try again.']);
         }
+    }
+
+    public function downloadPdf($id)
+    {
+        $user = auth()->user();
+        $query = Payment::with('tenant', 'pg', 'room')->byAnyKey($id);
+        if ($user->hasRole('Pg_Admin')) {
+            $query->whereHas('pg', fn ($q) => $q->where('owner_id', $user->id));
+        }
+
+        $payment = $query->firstOrFail();
+        abort_if($payment->verified !== 'verified', 403, 'Only verified payments can be downloaded.');
+
+        $pdf = Pdf::loadView('payment::pdf.receipt', [
+            'payment' => $payment,
+            'generatedAt' => Carbon::now(),
+        ]);
+
+        return $pdf->download('payment-'.$payment->public_id.'.pdf');
     }
 
     public function edit($id)

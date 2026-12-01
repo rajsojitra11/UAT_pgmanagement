@@ -255,7 +255,7 @@
                 { data: 'checkin_date', name: 'checkin_date', render: function(data) { return window.erpDate ? window.erpDate(data) : (data || '-'); } },
                 { data: 'monthly_rent', name: 'monthly_rent', render: function(data) { return data ? '₹' + parseFloat(data).toFixed(2) : '-'; } },
                 { data: 'days_elapsed', name: 'days_elapsed', orderable: false, searchable: false },
-                { data: 'action', name: 'action', orderable: false, sortable: false, width: '160px' }
+                { data: 'action', name: 'action', orderable: false, sortable: false, width: '190px' }
             ]
         });
     }
@@ -288,7 +288,7 @@
                 { data: 'amount', name: 'amount', render: function(data) { return data ? '₹' + parseFloat(data).toFixed(2) : '-'; } },
                 { data: 'payment_method', name: 'payment_method', render: function(data) { return data || '-'; } },
                 { data: 'verified', name: 'verified' },
-                { data: 'action', name: 'action', orderable: false, sortable: false, width: '160px' }
+                { data: 'action', name: 'action', orderable: false, sortable: false, width: '190px' }
             ]
         });
 

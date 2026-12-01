@@ -21,6 +21,8 @@ class PaymentApiController extends Controller
         $this->middleware('permission:mobile-payment-view', ['only' => ['show']]);
         $this->middleware('permission:mobile-payment-edit', ['only' => ['edit', 'update']]);
         $this->middleware('permission:mobile-payment-delete', ['only' => ['destroy']]);
+        $this->middleware('permission:mobile-payment-edit', ['only' => ['toggleVerified']]);
+        $this->middleware('permission:mobile-payment-list', ['only' => ['pendingPayments']]);
     }
 
     public function index()

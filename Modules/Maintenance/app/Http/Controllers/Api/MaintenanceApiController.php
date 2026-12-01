@@ -19,6 +19,7 @@ class MaintenanceApiController extends Controller
         $this->middleware('permission:mobile-maintenance-view', ['only' => ['show']]);
         $this->middleware('permission:mobile-maintenance-edit', ['only' => ['edit', 'update']]);
         $this->middleware('permission:mobile-maintenance-delete', ['only' => ['destroy']]);
+        $this->middleware('permission:mobile-maintenance-edit', ['only' => ['updateStatus']]);
     }
 
     public function index()

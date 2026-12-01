@@ -5,6 +5,7 @@ use Modules\Payment\Http\Controllers\PaymentController;
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('payments/pending-payments', [PaymentController::class, 'pendingPaymentsData'])->name('payment.pending.data');
+    Route::get('payments/{payment}/pdf', [PaymentController::class, 'downloadPdf'])->name('payment.pdf');
     Route::resource('payments', PaymentController::class)->names('payment');
     Route::post('payments/{payment}/verified', [PaymentController::class, 'toggleVerified'])->name('payment.verified');
 });

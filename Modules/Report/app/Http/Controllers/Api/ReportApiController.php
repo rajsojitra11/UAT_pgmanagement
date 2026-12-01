@@ -276,7 +276,11 @@ class ReportApiController extends Controller
             ? ['id', 'public_id', 'name', 'email', 'phone', 'pg_id', 'room_id', 'bed_no', 'date_of_birth', 'gender', 'occupation', 'address', 'checkin_date', 'expected_checkout_date', 'monthly_rent', 'security_deposit', 'payment_method', 'id_proof_type', 'id_proof_number', 'emergency_contact_name', 'emergency_relation', 'emergency_contact_number', 'permanent_state_id', 'permanent_city_id', 'permanent_address', 'additional_notes', 'status']
             : ['id', 'public_id', 'name', 'email', 'phone', 'pg_id', 'room_id', 'checkin_date', 'expected_checkout_date', 'monthly_rent', 'status'];
 
-        $query = Tenant::with('pg', 'room', 'permanentState', 'permanentCity')
+        $relations = $forExport
+            ? ['pg', 'room', 'permanentState', 'permanentCity']
+            : ['pg', 'room'];
+
+        $query = Tenant::with($relations)
             ->select($columns);
 
         if ($user->hasRole('Pg_Admin')) {
@@ -327,7 +331,7 @@ class ReportApiController extends Controller
         $user = auth()->user();
 
         $query = Payment::query()
-            ->with(['pg', 'room', 'tenant'])
+            ->with(['room', 'tenant'])
             ->where('verified', 'verified');
 
         if ($user->hasRole('Pg_Admin')) {
@@ -443,7 +447,7 @@ class ReportApiController extends Controller
     {
         $user = auth()->user();
 
-        $query = Maintenance::with('complaint.pg', 'complaint.room')
+        $query = Maintenance::with('complaint.room')
             ->select('id', 'public_id', 'maintenance_no', 'complaint_id', 'cost', 'description', 'maintenance_date', 'status');
 
         if ($user->hasRole('Pg_Admin')) {

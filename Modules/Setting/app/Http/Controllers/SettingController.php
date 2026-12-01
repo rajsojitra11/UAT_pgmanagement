@@ -126,7 +126,7 @@ class SettingController extends Controller
         } catch (Exception $e) {
             DB::rollback();
 
-            return response()->json(['status_code' => 500, 'message' => 'Something went wrong. Please try again.', 'error' => $e->getMessage()]);
+            return response()->json(['status_code' => 500, 'message' => 'Something went wrong. Please try again.']);
         }
     }
 

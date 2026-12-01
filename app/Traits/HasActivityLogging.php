@@ -4,6 +4,7 @@ namespace App\Traits;
 
 use Carbon\Carbon;
 use Exception;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -836,6 +837,7 @@ trait HasActivityLogging
             return $values;
         }
 
+        $lookups = [];
         foreach ($fkMap as $fkColumn => $meta) {
             // Audit-grade: emit FK + label even if the model didn't explicitly
             // set the column. `Model::create([...])` only stamps attributes you
@@ -859,36 +861,31 @@ trait HasActivityLogging
 
                 continue;
             }
+            $relatedClass = $meta['related'] ?? null;
+            if (! is_string($relatedClass) || ! class_exists($relatedClass)) {
+                continue;
+            }
+            $classKey = $relatedClass;
+            $lookups[$classKey]['class'] = $relatedClass;
+            $lookups[$classKey]['items'][] = ['id' => $rawId, 'fk' => $fkColumn];
+        }
+
+        foreach ($lookups as $lookup) {
+            /** @var class-string<Model> $relatedClass */
+            $relatedClass = $lookup['class'];
             try {
-                /** @var class-string<Model> $relatedClass */
-                $relatedClass = $meta['related'];
-                $query = $relatedClass::query();
-                if (in_array(SoftDeletes::class, class_uses_recursive($relatedClass), true)) {
-                    $query->withTrashed();
-                }
-                $related = $query->find($rawId);
-                if ($related) {
-                    // `getNameField()` is `protected` on most models; use reflection
-                    // so we can read the configured name column without forcing
-                    // every model to make the method public.
-                    $nameField = 'name';
-                    if (method_exists($related, 'getNameField')) {
-                        try {
-                            $refl = new \ReflectionMethod($related, 'getNameField');
-                            $refl->setAccessible(true);
-                            $candidate = $refl->invoke($related);
-                            if (is_string($candidate) && $candidate !== '') {
-                                $nameField = $candidate;
-                            }
-                        } catch (\Throwable $e) {
-                            // fall back to 'name'
-                        }
+                $models = $this->findRelatedModels($relatedClass, array_column($lookup['items'], 'id'));
+                $nameField = $this->relatedNameField($relatedClass, $models->first());
+                foreach ($lookup['items'] as $item) {
+                    $model = $models->get((string) $item['id']);
+                    if (! $model) {
+                        continue;
                     }
-                    $label = $related->{$nameField} ?? null;
+                    $label = $model->{$nameField} ?? null;
                     if ($label === null || $label === '') {
-                        $label = '#'.$related->getKey();
+                        $label = '#'.$model->getKey();
                     }
-                    $values[$fkColumn.'_label'] = $label;
+                    $values[$item['fk'].'_label'] = $label;
                 }
             } catch (\Throwable $e) {
                 // Best-effort — don't fail the audit log over enrichment.
@@ -899,6 +896,7 @@ trait HasActivityLogging
         // *_type column (storing class/alias) and a *_id column. We resolve
         // the class via the type column, then look up the id, same as BelongsTo.
         $morphMap = $this->getEnrichableMorphTos();
+        $morphLookups = [];
         foreach ($morphMap as $cfg) {
             $idCol = $cfg['id_column'];
             $typeCol = $cfg['type_column'];
@@ -922,32 +920,36 @@ trait HasActivityLogging
                 if (! is_string($morphClass) || ! class_exists($morphClass)) {
                     continue;
                 }
-                $query = $morphClass::query();
-                if (in_array(SoftDeletes::class, class_uses_recursive($morphClass), true)) {
-                    $query->withTrashed();
-                }
-                $related = $query->find($rawId);
-                if ($related) {
-                    $nameField = 'name';
-                    if (method_exists($related, 'getNameField')) {
-                        try {
-                            $refl = new \ReflectionMethod($related, 'getNameField');
-                            $refl->setAccessible(true);
-                            $candidate = $refl->invoke($related);
-                            if (is_string($candidate) && $candidate !== '') {
-                                $nameField = $candidate;
-                            }
-                        } catch (\Throwable $e) {
-                        }
+                $morphLookups[$morphClass]['class'] = $morphClass;
+                $morphLookups[$morphClass]['items'][] = [
+                    'id' => $rawId,
+                    'id_column' => $idCol,
+                    'type_column' => $typeCol,
+                ];
+            } catch (\Throwable $e) {
+                // Best-effort.
+            }
+        }
+
+        foreach ($morphLookups as $lookup) {
+            /** @var class-string<Model> $morphClass */
+            $morphClass = $lookup['class'];
+            try {
+                $models = $this->findRelatedModels($morphClass, array_column($lookup['items'], 'id'));
+                $nameField = $this->relatedNameField($morphClass, $models->first());
+                foreach ($lookup['items'] as $item) {
+                    $model = $models->get((string) $item['id']);
+                    if (! $model) {
+                        continue;
                     }
-                    $label = $related->{$nameField} ?? null;
+                    $label = $model->{$nameField} ?? null;
                     if ($label === null || $label === '') {
-                        $label = '#'.$related->getKey();
+                        $label = '#'.$model->getKey();
                     }
-                    $values[$idCol.'_label'] = $label;
+                    $values[$item['id_column'].'_label'] = $label;
                     // Surface the resolved class basename so auditors see what kind
                     // of entity the polymorphic reference resolved to.
-                    $values[$typeCol.'_label'] = class_basename($morphClass);
+                    $values[$item['type_column'].'_label'] = class_basename($morphClass);
                 }
             } catch (\Throwable $e) {
                 // Best-effort.
@@ -955,6 +957,45 @@ trait HasActivityLogging
         }
 
         return $values;
+    }
+
+    /**
+     * @param  class-string<Model>  $modelClass
+     * @param  array<int,mixed>  $ids
+     * @return Collection<int,Model>
+     */
+    private function findRelatedModels(string $modelClass, array $ids): Collection
+    {
+        $query = $modelClass::query();
+        if (in_array(SoftDeletes::class, class_uses_recursive($modelClass), true)) {
+            $query->withTrashed();
+        }
+
+        return $query->whereIn((new $modelClass)->getKeyName(), $ids)
+            ->get()
+            ->keyBy(fn (Model $model): string => (string) $model->getKey());
+    }
+
+    /**
+     * @param  class-string<Model>  $modelClass
+     */
+    private function relatedNameField(string $modelClass, ?Model $model): string
+    {
+        $target = $model ?? new $modelClass;
+        if (method_exists($target, 'getNameField')) {
+            try {
+                $reflection = new \ReflectionMethod($target, 'getNameField');
+                $reflection->setAccessible(true);
+                $candidate = $reflection->invoke($target);
+                if (is_string($candidate) && $candidate !== '') {
+                    return $candidate;
+                }
+            } catch (\Throwable $e) {
+                // fall back to 'name'
+            }
+        }
+
+        return 'name';
     }
 
     /**

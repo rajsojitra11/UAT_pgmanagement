@@ -6,9 +6,9 @@ use Modules\Login\Http\Controllers\LoginController;
 
 // Public auth routes (no auth middleware)
 Route::prefix('v1/auth')->group(function () {
-    Route::post('send-otp', [AuthController::class, 'sendOtp']);
-    Route::post('verify-otp', [AuthController::class, 'verifyOtp']);
-    Route::post('login', [AuthController::class, 'login']);
+    Route::post('send-otp', [AuthController::class, 'sendOtp'])->middleware('throttle:mobile-otp-send');
+    Route::post('verify-otp', [AuthController::class, 'verifyOtp'])->middleware('throttle:mobile-otp-verify');
+    Route::post('login', [AuthController::class, 'login'])->middleware('throttle:mobile-login');
 });
 
 Route::middleware(['auth:sanctum'])->prefix('v1')->group(function () {

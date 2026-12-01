@@ -25,57 +25,19 @@ class AuthController extends Controller
         ]);
 
         $email = strtolower(trim((string) $request->input('email')));
-        $user = User::whereRaw('LOWER(email) = ?', [$email])->first();
+        $user = $this->eligibleMobileUser($email);
 
         if (! $user) {
-            return response()->json([
-                'success' => false,
-                'message' => 'No account found with this email.',
-            ], 404);
+            return $this->genericAuthFailure();
         }
 
-        if ($user->status !== 'Active') {
-            return response()->json([
-                'success' => false,
-                'message' => 'Your account is inactive. Contact admin.',
-            ], 403);
-        }
-
-        if ($user->is_blocked) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Your account is blocked. Contact admin.',
-            ], 403);
-        }
-
-        if (! $user->hasRole('Pg_Admin')) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Access denied. Only Pg_Admin users can log in via the app.',
-            ], 403);
-        }
-
-        $hasActiveSubscription = Subscription::where('email', $email)
-            ->where('status', 'active')
-            ->whereDate('end_date', '>=', now()->toDateString())
-            ->exists();
-
-        if (! $hasActiveSubscription) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Your subscription has expired. Please renew to continue.',
-            ], 403);
-        }
-
-        // Clean old OTPs for this email
         DB::table('otps')->whereRaw('LOWER(email) = ?', [$email])->delete();
 
-        // Generate 6-digit OTP
-        $otp = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $otp = str_pad((string) random_int(100000, 999999), 6, '0', STR_PAD_LEFT);
 
         DB::table('otps')->insert([
             'email' => $email,
-            'otp' => $otp,
+            'otp' => Hash::make($otp),
             'expires_at' => Carbon::now()->addMinutes(10),
             'used' => false,
             'created_at' => now(),
@@ -85,8 +47,8 @@ class AuthController extends Controller
         try {
             Mail::to($email)->send(new OtpMail($otp, $user->name));
         } catch (\Throwable $e) {
-            DB::table('otps')->where('email', $email)->where('otp', $otp)->delete();
-            logger()->error('OTP email failed: '.$e->getMessage());
+            DB::table('otps')->whereRaw('LOWER(email) = ?', [$email])->delete();
+            logger()->error('OTP email failed.', ['email' => hash('sha256', $email)]);
 
             return response()->json([
                 'success' => false,
@@ -104,95 +66,40 @@ class AuthController extends Controller
     {
         $request->validate([
             'email' => 'required|email',
-            'otp' => 'required|string|size:6',
+            'otp' => 'required|digits:6',
+            'fcm_token' => 'nullable|string|max:512',
+            'device_name' => 'nullable|string|max:100',
         ]);
 
         $email = strtolower(trim((string) $request->input('email')));
-        $otp = trim((string) $request->input('otp'));
+        $otp = (string) $request->input('otp');
+        $user = $this->eligibleMobileUser($email);
 
         $record = DB::table('otps')
             ->whereRaw('LOWER(email) = ?', [$email])
-            ->where('otp', $otp)
+            ->where('used', false)
             ->where('expires_at', '>=', Carbon::now())
             ->orderByDesc('id')
             ->first();
 
-        if (! $record) {
-            logger()->warning('OTP verify mismatch', [
-                'email' => $email,
-                'entered_otp' => $otp,
-                'record_found' => (bool) $record,
-                'record_otp' => $record->otp ?? null,
-                'record_expires_at' => $record->expires_at ?? null,
-                'record_used' => $record->used ?? null,
-            ]);
+        if (! $user || ! $record || ! Hash::check($otp, (string) $record->otp)) {
+            logger()->warning('OTP verification failed.', ['email' => hash('sha256', $email)]);
 
-            return response()->json([
-                'success' => false,
-                'message' => 'Invalid or expired OTP.',
-            ], 422);
+            return $this->genericAuthFailure();
         }
 
-        // Mark OTP as used on first successful verification.
-        if (! (bool) $record->used) {
-            DB::table('otps')->where('id', $record->id)->update(['used' => true]);
+        $marked = DB::table('otps')
+            ->where('id', $record->id)
+            ->where('used', false)
+            ->update(['used' => true, 'updated_at' => now()]);
+
+        if ($marked !== 1) {
+            logger()->warning('OTP replay rejected.', ['email' => hash('sha256', $email)]);
+
+            return $this->genericAuthFailure();
         }
 
-        $user = User::where('email', $email)->first();
-
-        $hasActiveSubscription = Subscription::where('email', $email)
-            ->where('status', 'active')
-            ->whereDate('end_date', '>=', now()->toDateString())
-            ->exists();
-
-        if (! $hasActiveSubscription) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Your subscription has expired. Please renew to continue.',
-            ], 403);
-        }
-
-        // Persist device info
-        $user->fcm_token = $request->input('fcm_token');
-        $user->device_name = $request->input('device_name');
-        $user->save();
-
-        // Revoke old tokens
-        $user->tokens()->delete();
-
-        // Create new Sanctum token
-        $token = $user->createToken('mobile-app')->plainTextToken;
-
-        // Send login notification
-        try {
-            Notification::create([
-                'user_id' => $user->id,
-                'type' => 'login',
-                'title' => 'Login Successful',
-                'body' => 'You have logged in successfully.',
-            ]);
-            app(FcmService::class)->sendToUser($user, 'Login Successful', 'You have logged in successfully.', ['type' => 'login']);
-        } catch (\Throwable $e) {
-            logger()->error('Login notification failed: '.$e->getMessage());
-        }
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Login successful.',
-            'data' => [
-                'id' => (string) $user->id,
-                'public_id' => (string) ($user->public_id ?: $user->id),
-                'name' => $user->name,
-                'email' => $user->email,
-                'mobile' => $user->mobile,
-                'token' => $token,
-                'current_pg' => $user->current_pg ? (string) $user->current_pg : null,
-                'current_pg_name' => $user->current_pg ? PgManagement::find($user->current_pg)?->pg_name : null,
-                'permissions' => $user->getAllPermissions()->pluck('name')->values()->all(),
-                'roles' => $user->getRoleNames()->values()->all(),
-                'app_version' => config('app.version'),
-            ],
-        ]);
+        return $this->authSuccessResponse($user, $this->issueMobileToken($user, $request));
     }
 
     public function login(Request $request): JsonResponse
@@ -200,99 +107,18 @@ class AuthController extends Controller
         $request->validate([
             'email' => 'required|email',
             'password' => 'required|string',
+            'fcm_token' => 'nullable|string|max:512',
+            'device_name' => 'nullable|string|max:100',
         ]);
 
         $email = strtolower(trim((string) $request->input('email')));
-        $user = User::whereRaw('LOWER(email) = ?', [$email])->first();
+        $user = $this->eligibleMobileUser($email);
 
-        if (! $user) {
-            return response()->json([
-                'success' => false,
-                'message' => 'No account found with this email.',
-            ], 404);
+        if (! $user || ! Hash::check((string) $request->input('password'), (string) $user->password)) {
+            return $this->genericAuthFailure(401);
         }
 
-        if ($user->status !== 'Active') {
-            return response()->json([
-                'success' => false,
-                'message' => 'Your account is inactive. Contact admin.',
-            ], 403);
-        }
-
-        if ($user->is_blocked) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Your account is blocked. Contact admin.',
-            ], 403);
-        }
-
-        if (! $user->hasRole('Pg_Admin')) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Access denied. Only Pg_Admin users can log in via the app.',
-            ], 403);
-        }
-
-        $hasActiveSubscription = Subscription::where('email', $email)
-            ->where('status', 'active')
-            ->whereDate('end_date', '>=', now()->toDateString())
-            ->exists();
-
-        if (! $hasActiveSubscription) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Your subscription has expired. Please renew to continue.',
-            ], 403);
-        }
-
-        if (! Hash::check($request->input('password'), $user->password)) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Invalid password.',
-            ], 401);
-        }
-
-        // Persist device info
-        $user->fcm_token = $request->input('fcm_token');
-        $user->device_name = $request->input('device_name');
-        $user->save();
-
-        // Revoke old tokens
-        $user->tokens()->delete();
-
-        // Create new Sanctum token
-        $token = $user->createToken('mobile-app')->plainTextToken;
-
-        // Send login notification
-        try {
-            Notification::create([
-                'user_id' => $user->id,
-                'type' => 'login',
-                'title' => 'Login Successful',
-                'body' => 'You have logged in successfully.',
-            ]);
-            app(FcmService::class)->sendToUser($user, 'Login Successful', 'You have logged in successfully.', ['type' => 'login']);
-        } catch (\Throwable $e) {
-            logger()->error('Login notification failed: '.$e->getMessage());
-        }
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Login successful.',
-            'data' => [
-                'id' => (string) $user->id,
-                'public_id' => (string) ($user->public_id ?: $user->id),
-                'name' => $user->name,
-                'email' => $user->email,
-                'mobile' => $user->mobile,
-                'token' => $token,
-                'current_pg' => $user->current_pg ? (string) $user->current_pg : null,
-                'current_pg_name' => $user->current_pg ? PgManagement::find($user->current_pg)?->pg_name : null,
-                'permissions' => $user->getAllPermissions()->pluck('name')->values()->all(),
-                'roles' => $user->getRoleNames()->values()->all(),
-                'app_version' => config('app.version'),
-            ],
-        ]);
+        return $this->authSuccessResponse($user, $this->issueMobileToken($user, $request));
     }
 
     public function user(Request $request): JsonResponse
@@ -347,7 +173,7 @@ class AuthController extends Controller
     public function updateDeviceToken(Request $request): JsonResponse
     {
         $request->validate([
-            'fcm_token' => 'required|string',
+            'fcm_token' => 'required|string|max:512',
             'device_name' => 'nullable|string|max:100',
         ]);
 
@@ -366,12 +192,86 @@ class AuthController extends Controller
     {
         $user = auth()->user();
 
-        // Revoke the current Sanctum token
         $user->currentAccessToken()->delete();
 
         return response()->json([
             'success' => true,
             'message' => 'Logged out successfully.',
         ]);
+    }
+
+    private function eligibleMobileUser(string $email): ?User
+    {
+        $user = User::whereRaw('LOWER(email) = ?', [$email])->first();
+
+        if (! $user || $user->status !== 'Active' || $user->is_blocked || ! $user->hasRole('Pg_Admin')) {
+            return null;
+        }
+
+        $hasActiveSubscription = Subscription::where('email', $email)
+            ->where('status', 'active')
+            ->whereDate('end_date', '>=', now()->toDateString())
+            ->exists();
+
+        return $hasActiveSubscription ? $user : null;
+    }
+
+    private function issueMobileToken(User $user, Request $request): string
+    {
+        if ($request->filled('fcm_token')) {
+            $user->fcm_token = (string) $request->input('fcm_token');
+        }
+
+        if ($request->filled('device_name')) {
+            $user->device_name = (string) $request->input('device_name');
+        }
+
+        $user->save();
+        $user->tokens()->delete();
+
+        $token = $user->createToken('mobile-app')->plainTextToken;
+
+        try {
+            Notification::create([
+                'user_id' => $user->id,
+                'type' => 'login',
+                'title' => 'Login Successful',
+                'body' => 'You have logged in successfully.',
+            ]);
+            app(FcmService::class)->sendToUser($user, 'Login Successful', 'You have logged in successfully.', ['type' => 'login']);
+        } catch (\Throwable $e) {
+            logger()->error('Login notification failed.', ['user_id' => $user->id]);
+        }
+
+        return $token;
+    }
+
+    private function authSuccessResponse(User $user, string $token): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            'message' => 'Login successful.',
+            'data' => [
+                'id' => (string) $user->id,
+                'public_id' => (string) ($user->public_id ?: $user->id),
+                'name' => $user->name,
+                'email' => $user->email,
+                'mobile' => $user->mobile,
+                'token' => $token,
+                'current_pg' => $user->current_pg ? (string) $user->current_pg : null,
+                'current_pg_name' => $user->current_pg ? PgManagement::find($user->current_pg)?->pg_name : null,
+                'permissions' => $user->getAllPermissions()->pluck('name')->values()->all(),
+                'roles' => $user->getRoleNames()->values()->all(),
+                'app_version' => config('app.version'),
+            ],
+        ]);
+    }
+
+    private function genericAuthFailure(int $status = 422): JsonResponse
+    {
+        return response()->json([
+            'success' => false,
+            'message' => 'Unable to complete the request with the provided details.',
+        ], $status);
     }
 }

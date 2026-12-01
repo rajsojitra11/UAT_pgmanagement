@@ -29,7 +29,7 @@ class TenantApiController extends Controller
     public function index()
     {
         $user = auth()->user();
-        $query = Tenant::with('user', 'pg', 'room');
+        $query = Tenant::with('pg', 'room');
 
         if ($user->hasRole('Pg_Admin')) {
             $query->whereHas('pg', fn ($q) => $q->where('owner_id', $user->id));
@@ -102,7 +102,7 @@ class TenantApiController extends Controller
     {
         try {
             $user = auth()->user();
-            $query = Tenant::with('user', 'pg', 'room', 'permanentState', 'permanentCity')->byAnyKey($id);
+            $query = Tenant::with('pg', 'room', 'permanentState', 'permanentCity')->byAnyKey($id);
             if ($user->hasRole('Pg_Admin')) {
                 $query->whereHas('pg', fn ($q) => $q->where('owner_id', $user->id));
             }
