@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 use Modules\FoodMenu\Database\Factories\FoodMenuFactory;
 use Modules\PgManagement\Models\PgManagement;
 use Modules\User\Models\User;
@@ -44,9 +45,17 @@ class FoodMenu extends Model
     {
         return [
             'status' => 'string',
-            'week_start_date' => 'string',
-            'special_date' => 'string',
         ];
+    }
+
+    public function getWeekStartDateAttribute($value): ?string
+    {
+        return $value ? Carbon::parse($value)->format('Y-m-d') : null;
+    }
+
+    public function getSpecialDateAttribute($value): ?string
+    {
+        return $value ? Carbon::parse($value)->format('Y-m-d') : null;
     }
 
     protected function getLoggingConfig(): array

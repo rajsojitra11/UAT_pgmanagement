@@ -7,7 +7,10 @@ use App\Traits\HasPublicId;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Modules\City\Models\City;
+use Modules\Country\Models\Country;
 use Modules\PgManagement\Database\Factories\PgManagementFactory;
+use Modules\State\Models\State;
 use Modules\User\Models\User;
 
 class PgManagement extends Model
@@ -72,6 +75,21 @@ class PgManagement extends Model
     public function owner()
     {
         return $this->belongsTo(User::class, 'owner_id');
+    }
+
+    public function country()
+    {
+        return $this->belongsTo(Country::class, 'country_id');
+    }
+
+    public function state()
+    {
+        return $this->belongsTo(State::class, 'state_id');
+    }
+
+    public function city()
+    {
+        return $this->belongsTo(City::class, 'city_id');
     }
 
     public function createdBy()

@@ -2,7 +2,7 @@
 if ($('#s_date').length != 0 && $('#e_date').length != 0) {
     var startPicker = flatpickr('#s_date', {
         altInput: true,
-        altFormat: 'd-m-Y',
+        altFormat: (window.APP_DATE_FORMAT || 'd-m-Y'),
         dateFormat: 'Y-m-d',
         maxDate: new Date(),
         onChange: function (selectedDates) {
@@ -12,7 +12,7 @@ if ($('#s_date').length != 0 && $('#e_date').length != 0) {
 
     var endPicker = flatpickr('#e_date', {
         altInput: true,
-        altFormat: 'd-m-Y',
+        altFormat: (window.APP_DATE_FORMAT || 'd-m-Y'),
         dateFormat: 'Y-m-d',
         maxDate: new Date(),
         onChange: function (selectedDates) {

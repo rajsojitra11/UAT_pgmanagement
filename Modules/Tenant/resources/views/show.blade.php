@@ -46,7 +46,7 @@
             </div>
             <div>
                 <p class="text-xs font-medium text-zinc-500 mb-1">{{ __('tenant::message.date_of_birth') }}</p>
-                <p class="text-sm text-zinc-900">{{ $tenant->date_of_birth ? $tenant->date_of_birth->format('d-m-Y') : '-' }}</p>
+                <p class="text-sm text-zinc-900">{{ formatDisplayDate($tenant->date_of_birth) }}</p>
             </div>
             <div>
                 <p class="text-xs font-medium text-zinc-500 mb-1">{{ __('tenant::message.gender') }}</p>
@@ -76,11 +76,11 @@
         <div class="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
                 <p class="text-xs font-medium text-zinc-500 mb-1">{{ __('tenant::message.checkin_date') }}</p>
-                <p class="text-sm text-zinc-900">{{ $tenant->checkin_date ? $tenant->checkin_date->format('d-m-Y') : '-' }}</p>
+                <p class="text-sm text-zinc-900">{{ formatDisplayDate($tenant->checkin_date) }}</p>
             </div>
             <div>
                 <p class="text-xs font-medium text-zinc-500 mb-1">{{ __('tenant::message.expected_checkout_date') }}</p>
-                <p class="text-sm text-zinc-900">{{ $tenant->expected_checkout_date ? $tenant->expected_checkout_date->format('d-m-Y') : '-' }}</p>
+                <p class="text-sm text-zinc-900">{{ formatDisplayDate($tenant->expected_checkout_date) }}</p>
             </div>
             <div>
                 <p class="text-xs font-medium text-zinc-500 mb-1">{{ __('tenant::message.monthly_rent') }}</p>

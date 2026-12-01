@@ -320,7 +320,7 @@
             maintenanceDatePicker = flatpickr('#maintenance_date', {
                 dateFormat: 'Y-m-d',
                 altInput: true,
-                altFormat: 'd-m-Y',
+                altFormat: (window.APP_DATE_FORMAT || 'd-m-Y'),
                 allowInput: true
             });
         }
@@ -424,7 +424,7 @@
                     $('#view_pg_name').text(d.complaint && d.complaint.pg ? d.complaint.pg.pg_name : '-');
                     $('#view_room_no').text(d.complaint && d.complaint.room ? d.complaint.room.room_no : '-');
                     $('#view_cost').text(d.cost ? '{{ __("message.common.currency_symbol") }}' + parseFloat(d.cost).toFixed(2) : '-');
-                    $('#view_maintenance_date').text(d.maintenance_date || '-');
+                    $('#view_maintenance_date').text(d.maintenance_date_formatted || d.maintenance_date || '-');
                     $('#view_status').text(d.status ? d.status.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase()) : '-');
                     $('#view_description').text(d.description || '-');
                     if (d.proof) {

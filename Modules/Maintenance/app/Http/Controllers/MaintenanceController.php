@@ -59,7 +59,7 @@ class MaintenanceController extends Controller
                     return '—';
                 })
                 ->editColumn('maintenance_date', function ($row) {
-                    return $row->maintenance_date ? $row->maintenance_date->format('d-m-Y') : '—';
+                    return formatDisplayDate($row->maintenance_date, '—');
                 })
                 ->addColumn('action', function ($row) {
                     $flag = true;
@@ -97,7 +97,10 @@ class MaintenanceController extends Controller
             }
             $maintenance = $query->first();
             if (! is_null($maintenance)) {
-                return response()->json(['status_code' => 200, 'message' => 'View maintenance', 'result' => $maintenance]);
+                $result = $maintenance->toArray();
+                $result['maintenance_date_formatted'] = formatDisplayDate($maintenance->maintenance_date);
+
+                return response()->json(['status_code' => 200, 'message' => 'View maintenance', 'result' => $result]);
             } else {
                 return response()->json(['status_code' => 404, 'message' => 'Maintenance not found.']);
             }

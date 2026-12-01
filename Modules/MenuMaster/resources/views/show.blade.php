@@ -278,7 +278,7 @@
                         <table class="w-full">
                             <tr class="border-b border-zinc-100">
                                 <th class="py-2 text-left font-medium text-zinc-500">{{ __('menumaster::message.deleted_at') }}:</th>
-                                <td class="py-2 text-zinc-900">{{ $menuMaster->deleted_at->format('Y-m-d H:i:s') }}</td>
+                                <td class="py-2 text-zinc-900">{{ formatDisplayDateTime($menuMaster->deleted_at) }}</td>
                             </tr>
                             <tr>
                                 <th class="py-2 text-left font-medium text-zinc-500">{{ __('menumaster::message.deleted_by') }}:</th>

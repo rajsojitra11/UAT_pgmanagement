@@ -304,7 +304,7 @@ $(document).ready(function() {
     // Flatpickr for Date of Birth
     if ($('#dateofbirth').length) {
         flatpickr('#dateofbirth', {
-            dateFormat: 'd-m-Y',
+            dateFormat: (window.APP_DATE_FORMAT || 'd-m-Y'),
             maxDate: 'today',
             allowInput: true
         });

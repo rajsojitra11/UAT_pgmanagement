@@ -465,13 +465,13 @@
                 if (response.status_code == 200) {
                     var d = response.result;
                     $('#view_pg_name').text(d.pg_name || '-');
-                    $('#view_owner').text(d.owner ? d.owner.email || d.owner_id : '-');
+                    $('#view_owner').text(d.owner ? (d.owner.name || d.owner.email) : '-');
                     $('#view_mobile_no').text(d.mobile_no || '-');
                     $('#view_total_block').text(d.total_block || '-');
                     $('#view_total_room').text(d.total_room || '-');
-                    $('#view_country_id').text(d.country_id || '-');
-                    $('#view_state_id').text(d.state_id || '-');
-                    $('#view_city_id').text(d.city_id || '-');
+                    $('#view_country_id').text(d.country ? d.country.name : '-');
+                    $('#view_state_id').text(d.state ? d.state.name : '-');
+                    $('#view_city_id').text(d.city ? d.city.name : '-');
                     $('#view_pincode').text(d.pincode || '-');
                     $('#view_address').text(d.address || '-');
                     $('#view_status').text(d.status ? d.status.charAt(0).toUpperCase() + d.status.slice(1) : '-');

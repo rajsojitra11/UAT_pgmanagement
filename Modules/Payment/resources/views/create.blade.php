@@ -208,7 +208,7 @@
                 flatpickr('#payment_date', {
                     dateFormat: 'Y-m-d',
                     altInput: true,
-                    altFormat: 'd-m-Y',
+                    altFormat: (window.APP_DATE_FORMAT || 'd-m-Y'),
                     allowInput: true
                 });
             }

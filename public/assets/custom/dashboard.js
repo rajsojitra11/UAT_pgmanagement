@@ -201,8 +201,8 @@
 
     $(function () {
         if (typeof flatpickr === 'function') {
-            fpS = flatpickr('#dashboard-s-date', { altInput: true, altFormat: 'd-m-Y', dateFormat: 'Y-m-d' });
-            fpE = flatpickr('#dashboard-e-date', { altInput: true, altFormat: 'd-m-Y', dateFormat: 'Y-m-d' });
+            fpS = flatpickr('#dashboard-s-date', { altInput: true, altFormat: (window.APP_DATE_FORMAT || 'd-m-Y'), dateFormat: 'Y-m-d' });
+            fpE = flatpickr('#dashboard-e-date', { altInput: true, altFormat: (window.APP_DATE_FORMAT || 'd-m-Y'), dateFormat: 'Y-m-d' });
         }
 
         if (typeof erpSearchSelect === 'function') {

@@ -840,13 +840,13 @@ $(document).ready(function() {
 
     // Flatpickr for date fields
     if ($('#date_of_birth').length) {
-        flatpickr('#date_of_birth', { dateFormat: 'd-m-Y', maxDate: 'today', allowInput: true });
+        flatpickr('#date_of_birth', { dateFormat: (window.APP_DATE_FORMAT || 'd-m-Y'), maxDate: 'today', allowInput: true });
     }
     if ($('#checkin_date').length) {
-        flatpickr('#checkin_date', { dateFormat: 'd-m-Y', allowInput: true });
+        flatpickr('#checkin_date', { dateFormat: (window.APP_DATE_FORMAT || 'd-m-Y'), allowInput: true });
     }
     if ($('#expected_checkout_date').length) {
-        flatpickr('#expected_checkout_date', { dateFormat: 'd-m-Y', allowInput: true });
+        flatpickr('#expected_checkout_date', { dateFormat: (window.APP_DATE_FORMAT || 'd-m-Y'), allowInput: true });
     }
 
     // Print review

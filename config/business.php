@@ -19,6 +19,8 @@ return [
     'live_app_domain' => env('PRODUCTION_DOMAIN_URL', null),
     'system_date_format' => env('SYSTEM_DATE_FORMAT', 'd-m-Y h:i:s'),
     'system_date_only_format' => explode(' ', env('SYSTEM_DATE_FORMAT', 'd-m-Y h:i:s'))[0],
+    'date_display_format' => env('DATE_DISPLAY_FORMAT', 'd-m-Y'),
+    'datetime_display_format' => env('DATETIME_DISPLAY_FORMAT', 'd-m-Y H:i:s'),
     'fy_start_month' => (int) env('FY_START_MONTH', profile_default('other.fy_start_month')),
 
     'delivery_challan_prefix' => env('DELIVERY_CHALLAN_PREFIX', 'VDC'),

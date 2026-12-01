@@ -36,67 +36,55 @@ class FoodMenuController extends Controller
 
             return DataTables::of($query)
                 ->addIndexColumn()
-                ->addColumn('pg_name', function ($row) {
-                    return $row->pg?->pg_name ?? '—';
-                })
-                ->addColumn('user_name', function ($row) {
-                    return $row->user?->name ?? '—';
-                })
-                ->addColumn('menu_date', function ($row) {
-                    return $row->menu_type === 'special' ? $row->special_date : $row->week_start_date;
-                })
+                ->addColumn('pg_name', fn ($row) => $row->pg?->pg_name ?? '-')
+                ->addColumn('user_name', fn ($row) => $row->user?->name ?? '-')
+                ->addColumn('menu_date', fn ($row) => formatDisplayDate($row->menu_type === 'special' ? $row->special_date : $row->week_start_date))
                 ->addColumn('action', function ($row) {
-                    $flag = true;
                     $show = 'foodmenu-show';
-                    $edit = true ? 'foodmenu-edit' : '';
-                    $delete = $flag ? 'foodmenu-delete' : '';
-                    $showURL = '';
-                    $editURL = '';
-                    $extraBtn = [
-                        [
-                            'extra' => 'foodmenu-edit',
-                            'extraURL' => '',
-                            'extraIcon' => 'utensils',
-                            'extraToolTip' => 'Items',
-                            'extraClass' => 'manage-items',
-                            'extraBgColor' => 'secondary',
-                        ],
-                    ];
+                    $edit = 'foodmenu-edit';
+                    $delete = 'foodmenu-delete';
+                    $showURL = route('foodmenu.show', $row->public_id ?: $row->id);
+                    $editURL = route('foodmenu.edit', $row->public_id ?: $row->id);
 
-                    return view('layouts-tw.action', compact('row', 'show', 'edit', 'delete', 'showURL', 'editURL', 'extraBtn'));
+                    return view('layouts-tw.action', compact('row', 'show', 'edit', 'delete', 'showURL', 'editURL'));
                 })
                 ->escapeColumns([])
                 ->make(true);
-        } else {
-            $user = auth()->user();
-            $query = PgManagement::select('id', 'pg_name')->where('status', 'active');
-
-            if ($user->hasRole('Pg_Admin')) {
-                $query->where('owner_id', $user->id);
-            }
-
-            $pgList = $query->get();
-
-            return view('foodmenu::foodmenu.index', compact('pgList'));
         }
+
+        $pgList = $this->pgListForUser();
+
+        return view('foodmenu::foodmenu.index', compact('pgList'));
+    }
+
+    public function create()
+    {
+        $pgList = $this->pgListForUser();
+
+        return view('foodmenu::foodmenu.create', compact('pgList'));
     }
 
     public function show($id)
     {
         try {
-            $user = auth()->user();
-            $query = FoodMenu::with('pg', 'user', 'items')->byAnyKey($id);
-            if ($user->hasRole('Pg_Admin')) {
-                $query->whereHas('pg', fn ($q) => $q->where('owner_id', $user->id));
+            $foodMenu = $this->findScopedMenu($id, ['pg', 'user', 'items']);
+            if (! $foodMenu) {
+                if (request()->expectsJson() || request()->ajax()) {
+                    return response()->json(['status_code' => 404, 'message' => 'Food menu not found.']);
+                }
+                abort(404);
             }
-            $foodMenu = $query->first();
-            if (! is_null($foodMenu)) {
+
+            if (request()->expectsJson() || request()->ajax()) {
                 return response()->json(['status_code' => 200, 'message' => 'View food menu', 'result' => $foodMenu]);
-            } else {
-                return response()->json(['status_code' => 404, 'message' => 'Food menu not found.']);
             }
+
+            return view('foodmenu::foodmenu.show', compact('foodMenu'));
         } catch (Exception $e) {
-            return response()->json(['status_code' => 500, 'message' => 'Something went wrong. Please try again.']);
+            if (request()->expectsJson() || request()->ajax()) {
+                return response()->json(['status_code' => 500, 'message' => 'Something went wrong. Please try again.']);
+            }
+            abort(500);
         }
     }
 
@@ -110,14 +98,13 @@ class FoodMenuController extends Controller
             $data['status'] ??= 'active';
 
             $foodMenu = FoodMenu::create($data);
-
             $this->syncItems($foodMenu, $data);
 
             DB::commit();
 
             return response()->json(['status_code' => 200, 'message' => __('foodmenu::message.created')]);
         } catch (Exception $e) {
-            DB::rollback();
+            DB::rollBack();
 
             return response()->json(['status_code' => 500, 'message' => 'Something went wrong. Please try again.']);
         }
@@ -126,19 +113,26 @@ class FoodMenuController extends Controller
     public function edit($id)
     {
         try {
-            $user = auth()->user();
-            $query = FoodMenu::with('pg', 'user', 'items')->byAnyKey($id);
-            if ($user->hasRole('Pg_Admin')) {
-                $query->whereHas('pg', fn ($q) => $q->where('owner_id', $user->id));
+            $foodMenu = $this->findScopedMenu($id, ['pg', 'user', 'items']);
+            if (! $foodMenu) {
+                if (request()->expectsJson() || request()->ajax()) {
+                    return response()->json(['status_code' => 404, 'message' => 'Food menu not found.']);
+                }
+                abort(404);
             }
-            $foodMenu = $query->first();
-            if (! is_null($foodMenu)) {
+
+            if (request()->expectsJson() || request()->ajax()) {
                 return response()->json(['status_code' => 200, 'message' => 'Edit food menu', 'result' => $foodMenu]);
-            } else {
-                return response()->json(['status_code' => 404, 'message' => 'Food menu not found.']);
             }
+
+            $pgList = $this->pgListForUser();
+
+            return view('foodmenu::foodmenu.edit', compact('foodMenu', 'pgList'));
         } catch (Exception $e) {
-            return response()->json(['status_code' => 500, 'message' => 'Something went wrong. Please try again.']);
+            if (request()->expectsJson() || request()->ajax()) {
+                return response()->json(['status_code' => 500, 'message' => 'Something went wrong. Please try again.']);
+            }
+            abort(500);
         }
     }
 
@@ -146,24 +140,21 @@ class FoodMenuController extends Controller
     {
         DB::beginTransaction();
         try {
-            $user = auth()->user();
-            $query = FoodMenu::byAnyKey($id);
-            if ($user->hasRole('Pg_Admin')) {
-                $query->whereHas('pg', fn ($q) => $q->where('owner_id', $user->id));
+            $foodMenu = $this->findScopedMenu($id);
+            if (! $foodMenu) {
+                return response()->json(['status_code' => 404, 'message' => 'Food menu not found.']);
             }
-            $foodMenu = $query->firstOrFail();
+
             $data = $request->validated();
             $data['updated_by'] = auth()->id();
-
             $foodMenu->update($data);
-
             $this->syncItems($foodMenu, $data);
 
             DB::commit();
 
             return response()->json(['status_code' => 200, 'message' => __('foodmenu::message.updated')]);
         } catch (Exception $e) {
-            DB::rollback();
+            DB::rollBack();
 
             return response()->json(['status_code' => 500, 'message' => 'Something went wrong. Please try again.']);
         }
@@ -172,15 +163,13 @@ class FoodMenuController extends Controller
     public function destroy(DeleteFoodMenuRequest $request, $id)
     {
         try {
-            $user = auth()->user();
-            $query = FoodMenu::byAnyKey($id);
-            if ($user->hasRole('Pg_Admin')) {
-                $query->whereHas('pg', fn ($q) => $q->where('owner_id', $user->id));
+            $foodMenu = $this->findScopedMenu($id);
+            if (! $foodMenu) {
+                return response()->json(['status_code' => 404, 'message' => 'Food menu not found.']);
             }
-            $foodMenu = $query->firstOrFail();
+
             $data = $request->validated();
             $data['deleted_by'] = auth()->id();
-
             $foodMenu->update($data);
             $foodMenu->delete();
 
@@ -188,6 +177,28 @@ class FoodMenuController extends Controller
         } catch (Exception $e) {
             return response()->json(['status_code' => 500, 'message' => 'Something went wrong. Please try again.']);
         }
+    }
+
+    private function pgListForUser()
+    {
+        $user = auth()->user();
+        $query = PgManagement::select('id', 'pg_name')->where('status', 'active');
+        if ($user && $user->hasRole('Pg_Admin')) {
+            $query->where('owner_id', $user->id);
+        }
+
+        return $query->orderBy('pg_name')->get();
+    }
+
+    private function findScopedMenu($id, array $with = []): ?FoodMenu
+    {
+        $user = auth()->user();
+        $query = FoodMenu::query()->with($with)->byAnyKey($id);
+        if ($user && $user->hasRole('Pg_Admin')) {
+            $query->whereHas('pg', fn ($q) => $q->where('owner_id', $user->id));
+        }
+
+        return $query->first();
     }
 
     private const WEEKLY_DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];

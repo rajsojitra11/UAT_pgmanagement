@@ -33,11 +33,11 @@
         </div>
         <div>
             <p class="text-xs font-medium mb-1" style="color: var(--erp-text-secondary);">{{ __('subscription::message.start_date') }}</p>
-            <p class="text-sm" style="color: var(--erp-text);">{{ $subscription->start_date ? $subscription->start_date->format('d-m-Y') : '-' }}</p>
+            <p class="text-sm" style="color: var(--erp-text);">{{ formatDisplayDate($subscription->start_date) }}</p>
         </div>
         <div>
             <p class="text-xs font-medium mb-1" style="color: var(--erp-text-secondary);">{{ __('subscription::message.end_date') }}</p>
-            <p class="text-sm" style="color: var(--erp-text);">{{ $subscription->end_date ? $subscription->end_date->format('d-m-Y') : '-' }}</p>
+            <p class="text-sm" style="color: var(--erp-text);">{{ formatDisplayDate($subscription->end_date) }}</p>
         </div>
         <div>
             <p class="text-xs font-medium mb-1" style="color: var(--erp-text-secondary);">{{ __('subscription::message.status') }}</p>

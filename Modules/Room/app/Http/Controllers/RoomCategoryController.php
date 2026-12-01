@@ -68,7 +68,7 @@ class RoomCategoryController extends Controller
     {
         try {
             $user = auth()->user();
-            $query = RoomCategory::byAnyKey($id);
+            $query = RoomCategory::with('pg')->byAnyKey($id);
             if ($user->hasRole('Pg_Admin')) {
                 $query->whereHas('pg', fn ($q) => $q->where('owner_id', $user->id));
             }

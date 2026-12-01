@@ -337,7 +337,7 @@
                 flatpickr($date, {
                     dateFormat: 'Y-m-d',
                     altInput: true,
-                    altFormat: 'd-m-Y',
+                    altFormat: (window.APP_DATE_FORMAT || 'd-m-Y'),
                     minDate: minDate,
                     defaultDate: opts.defaultEffectiveDate || null,
                     onChange: function (selectedDates, dateStr) {
@@ -1555,7 +1555,7 @@
         if (typeof flatpickr === 'function') {
             document.querySelectorAll('.flatpickr-date').forEach(function (el) {
                 if (el._flatpickr) return;
-                flatpickr(el, { dateFormat: 'd-m-Y', allowInput: true, clickOpens: true });
+                flatpickr(el, { dateFormat: (window.APP_DATE_FORMAT || 'd-m-Y'), allowInput: true, clickOpens: true });
             });
         }
     }

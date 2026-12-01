@@ -30,6 +30,15 @@ it('renders the food menu index page', function () {
         ->assertSee('Food Menu');
 });
 
+it('renders the food menu show page with translated detail heading', function () {
+    $pg = PgManagement::factory()->create();
+    $menu = FoodMenu::factory()->create(['pg_id' => $pg->id, 'user_id' => $this->user->id]);
+
+    $this->get(route('foodmenu.show', $menu->public_id))
+        ->assertOk()
+        ->assertSee(__('foodmenu::message.foodmenu_detail'));
+});
+
 it('serves server-side data for the food menu table', function () {
     $pg = PgManagement::factory()->create();
     FoodMenu::factory()->create(['pg_id' => $pg->id, 'user_id' => $this->user->id]);

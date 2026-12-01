@@ -273,6 +273,11 @@
         }
 
         // Global config
+        window.APP_DATE_FORMAT = @json(config("business.date_display_format", "d-m-Y"));
+        window.APP_DATETIME_FORMAT = @json(config("business.datetime_display_format", "d-m-Y H:i:s"));
+        window.APP_FLATPICKR_DATE = { dateFormat: "Y-m-d", altInput: true, altFormat: window.APP_DATE_FORMAT, allowInput: true };
+        window.APP_FLATPICKR_DATETIME = { dateFormat: "Y-m-d H:i:S", altInput: true, altFormat: window.APP_DATETIME_FORMAT, enableTime: true, enableSeconds: true, time_24hr: true, allowInput: true };
+        document.addEventListener("DOMContentLoaded", function(){ if (window.flatpickr) { flatpickr.setDefaults({ dateFormat: "Y-m-d", altInput: true, altFormat: window.APP_DATE_FORMAT || "d-m-Y", allowInput: true }); } });
         // SESSION_LIFETIME_MINUTES is defined earlier (before session-monitor.js) — see above.
 
         @if (auth()->user()->canImpersonate())

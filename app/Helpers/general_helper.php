@@ -598,6 +598,126 @@ if (! function_exists('getDefaultMigrationDate')) {
     }
 }
 
+if (! function_exists('displayDateFormat')) {
+    function displayDateFormat(): string
+    {
+        return (string) config('business.date_display_format', 'd-m-Y');
+    }
+}
+
+if (! function_exists('displayDateTimeFormat')) {
+    function displayDateTimeFormat(): string
+    {
+        return (string) config('business.datetime_display_format', 'd-m-Y H:i:s');
+    }
+}
+
+if (! function_exists('formatDisplayDate')) {
+    function formatDisplayDate($value, string $fallback = '-'): string
+    {
+        if (blank($value)) {
+            return $fallback;
+        }
+
+        try {
+            if ($value instanceof DateTimeInterface) {
+                return Carbon::instance($value)->format(displayDateFormat());
+            }
+
+            $string = trim((string) $value);
+            if ($string === '') {
+                return $fallback;
+            }
+
+            foreach ([displayDateFormat(), 'Y-m-d', 'd-m-Y', 'd/m/Y', 'Y/m/d'] as $format) {
+                try {
+                    $dt = Carbon::createFromFormat($format, $string);
+                    if ($dt !== false) {
+                        return $dt->format(displayDateFormat());
+                    }
+                } catch (Throwable $e) {
+                }
+            }
+
+            return Carbon::parse($string)->format(displayDateFormat());
+        } catch (Throwable $e) {
+            return $fallback;
+        }
+    }
+}
+
+if (! function_exists('formatDisplayDateTime')) {
+    function formatDisplayDateTime($value, string $fallback = '-'): string
+    {
+        if (blank($value)) {
+            return $fallback;
+        }
+
+        try {
+            if ($value instanceof DateTimeInterface) {
+                return Carbon::instance($value)->format(displayDateTimeFormat());
+            }
+
+            $string = trim((string) $value);
+            if ($string === '') {
+                return $fallback;
+            }
+
+            foreach ([displayDateTimeFormat(), 'Y-m-d H:i:s', 'Y-m-d H:i', 'd-m-Y H:i:s', 'd-m-Y H:i', displayDateFormat(), 'Y-m-d'] as $format) {
+                try {
+                    $dt = Carbon::createFromFormat($format, $string);
+                    if ($dt !== false) {
+                        return $dt->format(displayDateTimeFormat());
+                    }
+                } catch (Throwable $e) {
+                }
+            }
+
+            return Carbon::parse($string)->format(displayDateTimeFormat());
+        } catch (Throwable $e) {
+            return $fallback;
+        }
+    }
+}
+
+if (! function_exists('parseDisplayDate')) {
+    function parseDisplayDate($value, ?string $outputFormat = 'Y-m-d'): ?string
+    {
+        if (blank($value)) {
+            return null;
+        }
+
+        try {
+            if ($value instanceof DateTimeInterface) {
+                $dt = Carbon::instance($value);
+
+                return $outputFormat ? $dt->format($outputFormat) : $dt->toDateString();
+            }
+
+            $string = trim((string) $value);
+            if ($string === '') {
+                return null;
+            }
+
+            foreach ([displayDateFormat(), 'Y-m-d', 'd-m-Y', 'd/m/Y', 'Y/m/d'] as $format) {
+                try {
+                    $dt = Carbon::createFromFormat($format, $string);
+                    if ($dt !== false && $dt->format($format) === $string) {
+                        return $outputFormat ? $dt->format($outputFormat) : $dt->toDateString();
+                    }
+                } catch (Throwable $e) {
+                }
+            }
+
+            $dt = Carbon::parse($string);
+
+            return $outputFormat ? $dt->format($outputFormat) : $dt->toDateString();
+        } catch (Throwable $e) {
+            return null;
+        }
+    }
+}
+
 if (! function_exists('setDefaultTimestampsForTable')) {
     // No-op stub. The historical-data-entry subsystem that backfilled
     // created_at/updated_at column defaults on freshly-created tables has been

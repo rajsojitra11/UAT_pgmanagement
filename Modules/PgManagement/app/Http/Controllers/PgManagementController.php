@@ -74,7 +74,7 @@ class PgManagementController extends Controller
     {
         try {
             $user = auth()->user();
-            $query = PgManagement::byAnyKey($id);
+            $query = PgManagement::with('owner', 'country', 'state', 'city')->byAnyKey($id);
             if ($user->hasRole('Pg_Admin')) {
                 $query->where('owner_id', $user->id);
             }
