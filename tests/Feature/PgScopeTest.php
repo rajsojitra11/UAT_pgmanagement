@@ -6,6 +6,7 @@ use Modules\Email\Models\EmailConfig;
 use Modules\FoodMenu\Models\FoodMenu;
 use Modules\Maintenance\Models\Maintenance;
 use Modules\Noticeboard\Models\Noticeboard;
+use Modules\Payment\Models\Payment;
 use Modules\PgManagement\Models\PgManagement;
 use Modules\Room\Models\Room;
 use Modules\Room\Models\RoomCategory;
@@ -199,9 +200,150 @@ it('does not expose another pg tenant or its user', function () {
     ]);
 
     $this->get(route('tenant.show', $tenant->public_id))->assertNotFound();
+    $this->get(route('tenant.payment-history', $tenant->public_id))->assertNotFound();
+    $this->getJson(route('tenant.payment-history.data', $tenant->public_id))->assertNotFound();
     $this->get(route('users.show', $targetUser->public_id))
         ->assertRedirect(route('users.index'))
         ->assertSessionHas('error', 'User not found');
+});
+
+it('renders the tenant detail page with the owned pg assignment', function () {
+    $tenant = Tenant::create([
+        'user_id' => $this->user->id,
+        'name' => 'Owned Tenant Profile',
+        'email' => 'owned-tenant-profile@example.test',
+        'phone' => '9000000005',
+        'pg_id' => $this->ownedPg->id,
+        'room_id' => $this->ownedRoom->id,
+        'bed_no' => 'B2',
+        'checkin_date' => '2026-01-05',
+        'monthly_rent' => 7500,
+        'security_deposit' => 15000,
+        'status' => 'active',
+        'created_by' => $this->user->id,
+    ]);
+
+    $this->get(route('tenant.show', $tenant->public_id))
+        ->assertOk()
+        ->assertSee('Owned Tenant Profile')
+        ->assertSee('owned-tenant-profile@example.test')
+        ->assertSee('9000000005')
+        ->assertSee($this->ownedPg->pg_name)
+        ->assertSee($this->ownedRoom->room_no)
+        ->assertSee('B2')
+        ->assertSee('7,500.00')
+        ->assertSee('15,000.00')
+        ->assertSee('05-01-2026')
+        ->assertSee(route('tenant.payment-history', $tenant->public_id), false);
+});
+
+it('shows paginated tenant payment history with receipt downloads for verified payments', function () {
+    $this->createPermissions(['payment-show']);
+    $this->user->givePermissionTo('payment-show');
+
+    $tenant = Tenant::create([
+        'user_id' => $this->user->id,
+        'name' => 'Payment History Tenant',
+        'email' => 'payment-history@example.test',
+        'phone' => '9000000006',
+        'pg_id' => $this->ownedPg->id,
+        'room_id' => $this->ownedRoom->id,
+        'status' => 'active',
+        'created_by' => $this->user->id,
+    ]);
+
+    $verified = Payment::create([
+        'tenant_id' => $tenant->id,
+        'pg_id' => $this->ownedPg->id,
+        'room_id' => $this->ownedRoom->id,
+        'payment_date' => '2026-02-10',
+        'amount' => 7500,
+        'payment_method' => 'UPI',
+        'reference_no' => 'RECEIPT-VERIFIED-001',
+        'verified' => 'verified',
+        'created_by' => $this->user->id,
+    ]);
+
+    $pending = Payment::create([
+        'tenant_id' => $tenant->id,
+        'pg_id' => $this->ownedPg->id,
+        'room_id' => $this->ownedRoom->id,
+        'payment_date' => '2026-02-09',
+        'amount' => 2500,
+        'payment_method' => 'Cash',
+        'reference_no' => 'PENDING-001',
+        'verified' => 'pending',
+        'created_by' => $this->user->id,
+    ]);
+
+    for ($i = 1; $i <= 9; $i++) {
+        Payment::create([
+            'tenant_id' => $tenant->id,
+            'pg_id' => $this->ownedPg->id,
+            'room_id' => $this->ownedRoom->id,
+            'payment_date' => '2025-01-0'.$i,
+            'amount' => 1000 + $i,
+            'payment_method' => 'Cash',
+            'reference_no' => 'BULK-'.$i,
+            'verified' => 'pending',
+            'created_by' => $this->user->id,
+        ]);
+    }
+
+    $this->get(route('tenant.payment-history', $tenant->public_id))
+        ->assertOk()
+        ->assertSee('Payment History Tenant')
+        ->assertSee('id="table"', false)
+        ->assertSee(route('tenant.payment-history.data', $tenant->public_id), false);
+
+    $headers = ['X-Requested-With' => 'XMLHttpRequest'];
+
+    $this->getJson(route('tenant.payment-history.data', [
+        'tenant' => $tenant->public_id,
+        'draw' => 1,
+        'start' => 0,
+        'length' => 5,
+    ]), $headers)
+        ->assertOk()
+        ->assertJsonPath('recordsTotal', 11)
+        ->assertJsonPath('recordsFiltered', 11)
+        ->assertJsonCount(5, 'data');
+
+    $this->getJson(route('tenant.payment-history.data', [
+        'tenant' => $tenant->public_id,
+        'draw' => 2,
+        'start' => 10,
+        'length' => 5,
+    ]), $headers)
+        ->assertOk()
+        ->assertJsonCount(1, 'data');
+
+    $verifiedResponse = $this->getJson(route('tenant.payment-history.data', [
+        'tenant' => $tenant->public_id,
+        'filter_verified' => 'verified',
+    ]), $headers)
+        ->assertOk()
+        ->assertJsonPath('recordsFiltered', 1)
+        ->assertSee('RECEIPT-VERIFIED-001');
+
+    $this->assertStringContainsString(route('payment.pdf', $verified->public_id), $verifiedResponse->json('data.0.receipt'));
+
+    $pendingResponse = $this->getJson(route('tenant.payment-history.data', [
+        'tenant' => $tenant->public_id,
+        'filter_verified' => 'pending',
+    ]), $headers)
+        ->assertOk()
+        ->assertJsonPath('recordsFiltered', 10)
+        ->assertSee('PENDING-001');
+
+    $this->assertStringNotContainsString(route('payment.pdf', $pending->public_id), $pendingResponse->json('data.0.receipt'));
+    $this->assertStringNotContainsString(route('payment.pdf', $verified->public_id), json_encode($pendingResponse->json('data')));
+
+    $this->get(route('payment.pdf', $verified->public_id))
+        ->assertOk()
+        ->assertDownload('payment-'.$verified->public_id.'.pdf');
+
+    $this->get(route('payment.pdf', $pending->public_id))->assertForbidden();
 });
 
 it('limits tenant edit pg options to pgs owned by the pg admin', function () {
@@ -352,6 +494,12 @@ it('scopes and filters the room dropdown on tenant complaint and maintenance lis
             ->assertDontSee('FILTER-ROOM-FOREIGN');
     }
 
+    $this->get(route('tenant.index'))
+        ->assertOk()
+        ->assertSee('id="view_avatar"', false)
+        ->assertSee('formatMoney', false)
+        ->assertSee('id="view_status"', false);
+
     $tenantUserA = User::factory()->create(['status' => 'Active']);
     $tenantUserB = User::factory()->create(['status' => 'Active']);
 
@@ -415,7 +563,8 @@ it('scopes and filters the room dropdown on tenant complaint and maintenance lis
     $this->getJson(route('tenant.index', ['filter_room' => $roomA->id]), $headers)
         ->assertOk()
         ->assertJsonFragment(['phone' => '9110000001'])
-        ->assertJsonMissing(['phone' => '9110000002']);
+        ->assertJsonMissing(['phone' => '9110000002'])
+        ->assertSee('/payment-history', false);
 
     $this->getJson(route('complaint.index', ['filter_room' => $roomA->id]), $headers)
         ->assertOk()

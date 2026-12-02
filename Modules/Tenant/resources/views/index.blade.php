@@ -69,7 +69,7 @@
 <div id="viewModal" class="fixed inset-0 z-50 hidden">
     <div class="absolute inset-0 bg-black/50 erp-inline-modal-close"></div>
     <div class="relative flex items-center justify-center min-h-screen p-4">
-        <div class="relative w-full max-w-2xl rounded-lg border border-zinc-200 bg-white shadow-xl">
+        <div class="relative w-full max-w-3xl rounded-xl border border-zinc-200 bg-white shadow-xl">
             <div class="flex items-center justify-between p-4 border-b border-zinc-200">
                 <h3 class="text-lg font-semibold text-zinc-900" id="viewModalTitle">{{ __('tenant::message.tenant') }}</h3>
                 <button type="button" class="text-zinc-400 hover:text-zinc-600 erp-inline-modal-close">
@@ -77,87 +77,121 @@
                 </button>
             </div>
 
-            <div class="p-5 space-y-4 max-h-[70vh] overflow-y-auto">
-                <div class="grid grid-cols-2 gap-4">
+            <div class="max-h-[70vh] overflow-y-auto">
+                {{-- Profile header --}}
+                <div class="border-b border-zinc-200">
+                    <div class="h-20 bg-gradient-to-r from-zinc-900 via-zinc-800 to-zinc-700"></div>
+                    <div class="px-5 pb-5 -mt-9">
+                        <div class="flex items-end justify-between gap-3">
+                            <div class="flex min-w-0 items-end gap-3">
+                                <div class="h-16 w-16 shrink-0 rounded-2xl bg-white p-1 shadow">
+                                    <div id="view_avatar" class="flex h-full w-full items-center justify-center rounded-xl bg-zinc-900 text-lg font-bold text-white">-</div>
+                                </div>
+                                <div class="min-w-0 pb-1">
+                                    <p id="view_name" class="truncate text-base font-bold text-zinc-900">-</p>
+                                    <p id="view_email" class="truncate text-xs text-zinc-500">-</p>
+                                </div>
+                            </div>
+                            <span id="view_status" class="inline-flex shrink-0 items-center rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-medium text-zinc-600">-</span>
+                        </div>
+                        <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500">
+                            <span class="inline-flex items-center"><i class="fa-solid fa-phone mr-1.5"></i><span id="view_phone">-</span></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-5 p-5">
+                    {{-- Assignment --}}
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                        <div class="rounded-lg border border-zinc-200 bg-zinc-50/60 p-3">
+                            <p class="text-xs font-medium uppercase tracking-wide text-zinc-500">{{ __('tenant::message.pg') }}</p>
+                            <p class="mt-1 text-sm font-semibold text-zinc-900" id="view_pg">-</p>
+                        </div>
+                        <div class="rounded-lg border border-zinc-200 bg-zinc-50/60 p-3">
+                            <p class="text-xs font-medium uppercase tracking-wide text-zinc-500">{{ __('tenant::message.room') }}</p>
+                            <p class="mt-1 text-sm font-semibold text-zinc-900" id="view_room">-</p>
+                        </div>
+                        <div class="rounded-lg border border-zinc-200 bg-zinc-50/60 p-3">
+                            <p class="text-xs font-medium uppercase tracking-wide text-zinc-500">{{ __('tenant::message.bed_no') }}</p>
+                            <p class="mt-1 text-sm font-semibold text-zinc-900" id="view_bed_no">-</p>
+                        </div>
+                    </div>
+
+                    {{-- Stay & Payment --}}
                     <div>
-                        <p class="text-xs font-medium text-zinc-500 mb-1">{{ __('tenant::message.name') }}</p>
-                        <p class="text-sm font-semibold text-zinc-900" id="view_name">-</p>
+                        <h4 class="mb-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">{{ __('tenant::message.section_stay_payment') }}</h4>
+                        <dl class="divide-y divide-zinc-100 text-sm">
+                            <div class="flex items-center justify-between gap-3 py-2">
+                                <dt class="text-zinc-500">{{ __('tenant::message.checkin_date') }}</dt>
+                                <dd class="text-right font-medium text-zinc-900" id="view_checkin">-</dd>
+                            </div>
+                            <div class="flex items-center justify-between gap-3 py-2">
+                                <dt class="text-zinc-500">{{ __('tenant::message.expected_checkout_date') }}</dt>
+                                <dd class="text-right font-medium text-zinc-900" id="view_checkout">-</dd>
+                            </div>
+                            <div class="flex items-center justify-between gap-3 py-2">
+                                <dt class="text-zinc-500">{{ __('tenant::message.monthly_rent') }}</dt>
+                                <dd class="text-right font-medium text-zinc-900" id="view_rent">-</dd>
+                            </div>
+                            <div class="flex items-center justify-between gap-3 py-2">
+                                <dt class="text-zinc-500">{{ __('tenant::message.security_deposit') }}</dt>
+                                <dd class="text-right font-medium text-zinc-900" id="view_deposit">-</dd>
+                            </div>
+                            <div class="flex items-center justify-between gap-3 py-2">
+                                <dt class="text-zinc-500">{{ __('tenant::message.payment_method') }}</dt>
+                                <dd class="text-right font-medium text-zinc-900" id="view_payment_method">-</dd>
+                            </div>
+                            <div class="flex items-center justify-between gap-3 py-2">
+                                <dt class="text-zinc-500">{{ __('tenant::message.id_proof_type') }}</dt>
+                                <dd class="text-right font-medium text-zinc-900" id="view_id_proof_type">-</dd>
+                            </div>
+                            <div class="flex items-center justify-between gap-3 py-2">
+                                <dt class="text-zinc-500">{{ __('tenant::message.id_proof_number') }}</dt>
+                                <dd class="text-right font-medium text-zinc-900" id="view_id_proof_number">-</dd>
+                            </div>
+                        </dl>
                     </div>
+
+                    {{-- Personal --}}
                     <div>
-                        <p class="text-xs font-medium text-zinc-500 mb-1">{{ __('tenant::message.email') }}</p>
-                        <p class="text-sm text-zinc-900" id="view_email">-</p>
+                        <h4 class="mb-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">{{ __('tenant::message.section_pg_personal') }}</h4>
+                        <dl class="divide-y divide-zinc-100 text-sm">
+                            <div class="flex items-center justify-between gap-3 py-2">
+                                <dt class="text-zinc-500">{{ __('tenant::message.gender') }}</dt>
+                                <dd class="text-right font-medium text-zinc-900" id="view_gender">-</dd>
+                            </div>
+                            <div class="flex items-center justify-between gap-3 py-2">
+                                <dt class="text-zinc-500">{{ __('tenant::message.date_of_birth') }}</dt>
+                                <dd class="text-right font-medium text-zinc-900" id="view_dob">-</dd>
+                            </div>
+                            <div class="flex items-center justify-between gap-3 py-2">
+                                <dt class="text-zinc-500">{{ __('tenant::message.occupation') }}</dt>
+                                <dd class="text-right font-medium text-zinc-900" id="view_occupation">-</dd>
+                            </div>
+                        </dl>
                     </div>
+
+                    {{-- Address --}}
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div>
+                            <h4 class="mb-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">{{ __('tenant::message.permanent_address') }}</h4>
+                            <p class="text-sm text-zinc-900" id="view_address">-</p>
+                        </div>
+                        <div>
+                            <h4 class="mb-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">{{ __('tenant::message.additional_notes') }}</h4>
+                            <p class="text-sm text-zinc-900" id="view_notes">-</p>
+                        </div>
+                    </div>
+
+                    {{-- Record --}}
                     <div>
-                        <p class="text-xs font-medium text-zinc-500 mb-1">{{ __('tenant::message.mobile') }}</p>
-                        <p class="text-sm text-zinc-900" id="view_phone">-</p>
-                    </div>
-                    <div>
-                        <p class="text-xs font-medium text-zinc-500 mb-1">{{ __('tenant::message.pg') }}</p>
-                        <p class="text-sm text-zinc-900" id="view_pg">-</p>
-                    </div>
-                    <div>
-                        <p class="text-xs font-medium text-zinc-500 mb-1">{{ __('tenant::message.room') }}</p>
-                        <p class="text-sm text-zinc-900" id="view_room">-</p>
-                    </div>
-                    <div>
-                        <p class="text-xs font-medium text-zinc-500 mb-1">{{ __('tenant::message.bed_no') }}</p>
-                        <p class="text-sm text-zinc-900" id="view_bed_no">-</p>
-                    </div>
-                    <div>
-                        <p class="text-xs font-medium text-zinc-500 mb-1">{{ __('tenant::message.checkin_date') }}</p>
-                        <p class="text-sm text-zinc-900" id="view_checkin">-</p>
-                    </div>
-                    <div>
-                        <p class="text-xs font-medium text-zinc-500 mb-1">{{ __('tenant::message.expected_checkout_date') }}</p>
-                        <p class="text-sm text-zinc-900" id="view_checkout">-</p>
-                    </div>
-                    <div>
-                        <p class="text-xs font-medium text-zinc-500 mb-1">{{ __('tenant::message.monthly_rent') }}</p>
-                        <p class="text-sm text-zinc-900" id="view_rent">-</p>
-                    </div>
-                    <div>
-                        <p class="text-xs font-medium text-zinc-500 mb-1">{{ __('tenant::message.security_deposit') }}</p>
-                        <p class="text-sm text-zinc-900" id="view_deposit">-</p>
-                    </div>
-                    <div>
-                        <p class="text-xs font-medium text-zinc-500 mb-1">{{ __('tenant::message.payment_method') }}</p>
-                        <p class="text-sm text-zinc-900" id="view_payment_method">-</p>
-                    </div>
-                    <div>
-                        <p class="text-xs font-medium text-zinc-500 mb-1">{{ __('tenant::message.id_proof_type') }}</p>
-                        <p class="text-sm text-zinc-900" id="view_id_proof_type">-</p>
-                    </div>
-                    <div>
-                        <p class="text-xs font-medium text-zinc-500 mb-1">{{ __('tenant::message.id_proof_number') }}</p>
-                        <p class="text-sm text-zinc-900" id="view_id_proof_number">-</p>
-                    </div>
-                    <div>
-                        <p class="text-xs font-medium text-zinc-500 mb-1">{{ __('tenant::message.gender') }}</p>
-                        <p class="text-sm text-zinc-900" id="view_gender">-</p>
-                    </div>
-                    <div>
-                        <p class="text-xs font-medium text-zinc-500 mb-1">{{ __('tenant::message.date_of_birth') }}</p>
-                        <p class="text-sm text-zinc-900" id="view_dob">-</p>
-                    </div>
-                    <div>
-                        <p class="text-xs font-medium text-zinc-500 mb-1">{{ __('tenant::message.occupation') }}</p>
-                        <p class="text-sm text-zinc-900" id="view_occupation">-</p>
-                    </div>
-                    <div class="col-span-2">
-                        <p class="text-xs font-medium text-zinc-500 mb-1">{{ __('tenant::message.permanent_address') }}</p>
-                        <p class="text-sm text-zinc-900" id="view_address">-</p>
-                    </div>
-                    <div class="col-span-2">
-                        <p class="text-xs font-medium text-zinc-500 mb-1">{{ __('tenant::message.additional_notes') }}</p>
-                        <p class="text-sm text-zinc-900" id="view_notes">-</p>
-                    </div>
-                    <div>
-                        <p class="text-xs font-medium text-zinc-500 mb-1">{{ __('message.common.status') }}</p>
-                        <p class="text-sm text-zinc-900" id="view_status">-</p>
-                    </div>
-                    <div>
-                        <p class="text-xs font-medium text-zinc-500 mb-1">{{ __('message.common.created_at') }}</p>
-                        <p class="text-sm text-zinc-900" id="view_created_at">-</p>
+                        <h4 class="mb-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">{{ __('message.common.record_details') }}</h4>
+                        <dl class="divide-y divide-zinc-100 text-sm">
+                            <div class="flex items-center justify-between gap-3 py-2">
+                                <dt class="text-zinc-500">{{ __('message.common.created_at') }}</dt>
+                                <dd class="text-right font-medium text-zinc-900" id="view_created_at">-</dd>
+                            </div>
+                        </dl>
                     </div>
                 </div>
             </div>
@@ -170,68 +204,17 @@
         </div>
     </div>
 </div>
-{{-- Payment History Modal --}}
-<div id="paymentHistoryModal" class="fixed inset-0 z-50 hidden">
-    <div class="absolute inset-0 bg-black/50 ph-modal-close"></div>
-    <div class="relative flex items-center justify-center min-h-screen p-4">
-        <div class="relative w-full max-w-4xl rounded-lg border border-zinc-200 bg-white shadow-xl">
-            <div class="flex items-center justify-between p-4 border-b border-zinc-200">
-                <h3 class="text-lg font-semibold text-zinc-900" id="phModalTitle">Payment History</h3>
-                <button type="button" class="text-zinc-400 hover:text-zinc-600 ph-modal-close">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-            <div class="p-5 max-h-[70vh] overflow-y-auto">
-                <div class="mb-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div>
-                        <p class="text-xs font-medium text-zinc-500">Tenant</p>
-                        <p class="text-sm font-semibold text-zinc-900" id="ph_tenant_name">-</p>
-                    </div>
-                    <div>
-                        <p class="text-xs font-medium text-zinc-500">PG</p>
-                        <p class="text-sm text-zinc-900" id="ph_pg_name">-</p>
-                    </div>
-                    <div>
-                        <p class="text-xs font-medium text-zinc-500">Room</p>
-                        <p class="text-sm text-zinc-900" id="ph_room_no">-</p>
-                    </div>
-                    <div>
-                        <p class="text-xs font-medium text-zinc-500">Total Payments</p>
-                        <p class="text-sm font-semibold text-zinc-900" id="ph_total">-</p>
-                    </div>
-                </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-sm">
-                        <thead>
-                            <tr class="border-b border-zinc-200">
-                                <th class="text-left text-xs font-medium text-zinc-500 pb-2">#</th>
-                                <th class="text-left text-xs font-medium text-zinc-500 pb-2">Date</th>
-                                <th class="text-right text-xs font-medium text-zinc-500 pb-2">Amount</th>
-                                <th class="text-left text-xs font-medium text-zinc-500 pb-2">Method</th>
-                                <th class="text-left text-xs font-medium text-zinc-500 pb-2">Ref No</th>
-                                <th class="text-left text-xs font-medium text-zinc-500 pb-2">Status</th>
-                                <th class="text-left text-xs font-medium text-zinc-500 pb-2">Remarks</th>
-                            </tr>
-                        </thead>
-                        <tbody id="ph_body"></tbody>
-                    </table>
-                    <div id="ph_empty" class="hidden text-center py-8 text-zinc-400 text-sm">No payment records found.</div>
-                </div>
-            </div>
-            <div class="flex items-center justify-end gap-2 p-4 border-t border-zinc-200">
-                <button type="button" class="h-9 px-4 rounded-md border border-zinc-200 bg-white text-sm font-medium text-zinc-700 hover:bg-zinc-50 whitespace-nowrap inline-flex items-center ph-modal-close">
-                    Close
-                </button>
-            </div>
-        </div>
-    </div>
-</div>
 @endsection
 
 @section('pagescript')
 <script>
     'use strict';
     window.URL_ROUTE = "{{ route('tenant.index') }}";
+    var currencySymbol = @json(__('message.common.currency_symbol'));
+
+    function formatMoney(value) {
+        return (value === null || value === undefined || value === '') ? '-' : currencySymbol + Number(value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
 
     var table = '';
 
@@ -257,7 +240,7 @@
                 { data: 'pg_name', name: 'pg_name', orderable: false, searchable: false },
                 { data: 'room_no', name: 'room_no', orderable: false, searchable: false },
                 { data: 'checkin_date', name: 'checkin_date', render: function(data) { return window.erpDate ? window.erpDate(data) : (data || '-'); } },
-                { data: 'monthly_rent', name: 'monthly_rent', render: function(data) { return data ? '₹' + data : '-'; } },
+                { data: 'monthly_rent', name: 'monthly_rent', render: function(data) { return formatMoney(data); } },
                 { data: 'phone', name: 'phone' },
                 { data: 'status', name: 'status', render: function(data) { return data ? data.charAt(0).toUpperCase() + data.slice(1) : '-'; } },
                 { data: 'action', name: 'action', orderable: false, sortable: false, width: '160px' }
@@ -297,6 +280,8 @@
             success: function(response) {
                 if (response.status_code == 200) {
                     var d = response.result;
+                    var viewName = (d.name || '').trim();
+                    $('#view_avatar').text(viewName ? viewName.substring(0, 2).toUpperCase() : '-');
                     $('#view_name').text(d.name || '-');
                     $('#view_email').text(d.email || '-');
                     $('#view_phone').text(d.phone || '-');
@@ -305,8 +290,8 @@
                     $('#view_bed_no').text(d.bed_no || '-');
                     $('#view_checkin').text(window.erpDate ? window.erpDate(d.checkin_date) : (d.checkin_date || '-'));
                     $('#view_checkout').text(window.erpDate ? window.erpDate(d.expected_checkout_date) : (d.expected_checkout_date || '-'));
-                    $('#view_rent').text(d.monthly_rent ? '₹' + d.monthly_rent : '-');
-                    $('#view_deposit').text(d.security_deposit ? '₹' + d.security_deposit : '-');
+                    $('#view_rent').text(formatMoney(d.monthly_rent));
+                    $('#view_deposit').text(formatMoney(d.security_deposit));
                     $('#view_payment_method').text(d.payment_method || '-');
                     $('#view_id_proof_type').text(d.id_proof_type || '-');
                     $('#view_id_proof_number').text(d.id_proof_number || '-');
@@ -315,7 +300,11 @@
                     $('#view_occupation').text(d.occupation || '-');
                     $('#view_address').text(d.permanent_address || '-');
                     $('#view_notes').text(d.additional_notes || '-');
-                    $('#view_status').text(d.status ? d.status.charAt(0).toUpperCase() + d.status.slice(1) : '-');
+                    var viewStatus = d.status ? d.status.toString() : '';
+                    $('#view_status')
+                        .text(viewStatus ? viewStatus.charAt(0).toUpperCase() + viewStatus.slice(1) : '-')
+                        .removeClass('border-emerald-200 bg-emerald-50 text-emerald-700 border-zinc-200 bg-zinc-50 text-zinc-600')
+                        .addClass(viewStatus.toLowerCase() === 'active' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-zinc-200 bg-zinc-50 text-zinc-600');
                     $('#view_created_at').text(window.erpDate ? window.erpDate(d.created_at) : (d.created_at || '-'));
                     $('#viewModal').removeClass('hidden');
                 } else {
@@ -323,61 +312,6 @@
                 }
             }
         });
-    });
-
-    $(document).on('click', '.payment-history', function(e) {
-        e.preventDefault();
-        var id = $(this).attr('data-id');
-        var url = "{{ route('tenant.payments', ':id') }}".replace(':id', id);
-        $.ajax({
-            type: "GET",
-            url: url,
-            dataType: 'json',
-            success: function(response) {
-                if (response.status_code == 200) {
-                    var tenant = response.tenant;
-                    var payments = response.payments;
-                    $('#ph_tenant_name').text(tenant.name || '-');
-                    $('#ph_pg_name').text(tenant.pg ? tenant.pg.pg_name : '-');
-                    $('#ph_room_no').text(tenant.room ? tenant.room.room_no : '-');
-                    $('#ph_total').text(payments.length);
-
-                    var tbody = $('#ph_body');
-                    tbody.empty();
-                    if (payments.length === 0) {
-                        $('#ph_empty').removeClass('hidden');
-                    } else {
-                        $('#ph_empty').addClass('hidden');
-                        $.each(payments, function(i, p) {
-                            var statusHtml = p.verified;
-                            if (p.verified === 'verified') {
-                                statusHtml = '<span class="inline-flex items-center rounded-md bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700 border border-green-200">Verified</span>';
-                            } else if (p.verified === 'pending') {
-                                statusHtml = '<span class="inline-flex items-center rounded-md bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 border border-amber-200">Pending</span>';
-                            }
-                            var row = '<tr class="border-b border-zinc-100 hover:bg-zinc-50">' +
-                                '<td class="py-2.5 pr-3 text-zinc-400">' + (i + 1) + '</td>' +
-                                '<td class="py-2.5 pr-3 text-zinc-900">' + (window.erpDate ? window.erpDate(p.payment_date) : (p.payment_date || '-')) + '</td>' +
-                                '<td class="py-2.5 pr-3 text-right text-zinc-900 font-medium">' + (p.amount ? '₹' + parseFloat(p.amount).toFixed(2) : '-') + '</td>' +
-                                '<td class="py-2.5 pr-3 text-zinc-700">' + (p.payment_method || '-') + '</td>' +
-                                '<td class="py-2.5 pr-3 text-zinc-700">' + (p.reference_no || '-') + '</td>' +
-                                '<td class="py-2.5 pr-3">' + statusHtml + '</td>' +
-                                '<td class="py-2.5 text-zinc-500">' + (p.remarks || '-') + '</td>' +
-                                '</tr>';
-                            tbody.append(row);
-                        });
-                    }
-                    $('#paymentHistoryModal').removeClass('hidden');
-                } else {
-                    erpToast({ title: 'Error', message: response.message || 'Something went wrong', type: 'error' });
-                }
-            }
-        });
-    });
-
-    $(document).on('click', '.ph-modal-close', function(e) {
-        e.preventDefault();
-        $('#paymentHistoryModal').addClass('hidden');
     });
 </script>
 @endsection

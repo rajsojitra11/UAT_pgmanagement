@@ -26,7 +26,7 @@ class TenantController extends Controller
     {
         $this->middleware('permission:tenant-list|tenant-create', ['only' => ['index', 'store']]);
         $this->middleware('permission:tenant-create', ['only' => ['create', 'store']]);
-        $this->middleware('permission:tenant-show', ['only' => ['show']]);
+        $this->middleware('permission:tenant-show', ['only' => ['show', 'paymentHistory', 'paymentHistoryData']]);
         $this->middleware('permission:tenant-edit', ['only' => ['edit', 'update']]);
         $this->middleware('permission:tenant-delete', ['only' => ['destroy']]);
     }
@@ -67,7 +67,7 @@ class TenantController extends Controller
                     $delete = 'tenant-delete';
                     $showURL = route('tenant.show', $row->public_id ?: $row->id);
                     $editURL = route('tenant.edit', $row->public_id ?: $row->id);
-                    $paymentHistoryURL = route('payment.index', ['filter_tenant_id' => $row->id]);
+                    $paymentHistoryURL = route('tenant.payment-history', $row->public_id ?: $row->id);
 
                     return view('layouts-tw.action', compact('row', 'show', 'edit', 'delete', 'showURL', 'editURL', 'paymentHistoryURL'));
                 })
@@ -195,6 +195,86 @@ class TenantController extends Controller
         $tenant = $query->firstOrFail();
 
         return view('tenant::show', compact('tenant'));
+    }
+
+    public function paymentHistory($id)
+    {
+        $user = auth()->user();
+        $query = Tenant::with('pg', 'room')->byAnyKey($id);
+        if ($user->hasRole('Pg_Admin')) {
+            $query->whereHas('pg', fn ($q) => $q->where('owner_id', $user->id));
+        }
+        $tenant = $query->firstOrFail();
+
+        $baseQuery = Payment::where('tenant_id', $tenant->id);
+
+        $summary = [
+            'total' => (clone $baseQuery)->count(),
+            'paid' => (clone $baseQuery)->where('verified', 'verified')->sum('amount'),
+            'pending' => (clone $baseQuery)->where('verified', 'pending')->sum('amount'),
+        ];
+
+        return view('tenant::payment-history', compact('tenant', 'summary'));
+    }
+
+    public function paymentHistoryData($id)
+    {
+        $user = auth()->user();
+        $tenantQuery = Tenant::byAnyKey($id);
+        if ($user->hasRole('Pg_Admin')) {
+            $tenantQuery->whereHas('pg', fn ($q) => $q->where('owner_id', $user->id));
+        }
+        $tenant = $tenantQuery->firstOrFail();
+
+        $query = Payment::where('tenant_id', $tenant->id)
+            ->select('id', 'public_id', 'tenant_id', 'payment_date', 'amount', 'payment_method', 'reference_no', 'remarks', 'verified');
+
+        if ($search = trim((string) request('filter_search'))) {
+            $query->where(function ($q) use ($search) {
+                $q->where('amount', 'like', "%{$search}%")
+                    ->orWhere('reference_no', 'like', "%{$search}%")
+                    ->orWhere('payment_method', 'like', "%{$search}%");
+            });
+        }
+
+        if ($verified = request('filter_verified')) {
+            $query->where('verified', $verified);
+        }
+
+        return DataTables::of($query)
+            ->addIndexColumn()
+            ->editColumn('payment_date', fn ($row) => formatDisplayDate($row->payment_date))
+            ->editColumn('amount', fn ($row) => __('message.common.currency_symbol').number_format((float) $row->amount, 2))
+            ->editColumn('payment_method', fn ($row) => $row->payment_method ? ucfirst(str_replace('_', ' ', $row->payment_method)) : '-')
+            ->editColumn('reference_no', fn ($row) => $row->reference_no ?: '-')
+            ->editColumn('remarks', fn ($row) => $row->remarks ? Str::limit($row->remarks, 60) : '-')
+            ->addColumn('status', function ($row) {
+                $verified = $row->verified === 'verified';
+
+                return '<span class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium '
+                    .($verified ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-700').'">'
+                    .'<span class="h-1.5 w-1.5 rounded-full '.($verified ? 'bg-emerald-500' : 'bg-amber-500').'"></span>'
+                    .($verified ? __('tenant::message.verified') : __('tenant::message.pending'))
+                    .'</span>';
+            })
+            ->addColumn('receipt', function ($row) use ($user) {
+                if ($row->verified !== 'verified') {
+                    return '<span class="inline-flex items-center gap-1 text-xs text-zinc-400" title="'.e(__('tenant::message.receipt_pending')).'">
+                        <i class="fa-solid fa-lock text-[10px]"></i></span>';
+                }
+
+                if (! $user->can('payment-show')) {
+                    return '<span class="text-xs text-zinc-400">-</span>';
+                }
+
+                $url = route('payment.pdf', $row->public_id);
+
+                return '<a href="'.$url.'" class="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50">
+                    <i class="fa-solid fa-download text-[10px]"></i>'.e(__('tenant::message.download_receipt')).'</a>';
+            })
+            ->orderColumn('payment_date', 'payment_date $1')
+            ->rawColumns(['status', 'receipt'])
+            ->make(true);
     }
 
     public function payments($id)

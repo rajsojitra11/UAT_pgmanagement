@@ -44,6 +44,8 @@ return [
     'manage_items' => 'Items',
     'add_item' => 'Add Item',
     'items' => 'Menu Items',
+    'meal_summary' => 'Meal Summary',
+    'print' => 'Print',
     'items_help' => 'Add items for each day and meal. Press Enter to add quickly.',
     'no_items' => 'No menu items found.',
     'day' => 'Day',

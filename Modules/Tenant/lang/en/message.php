@@ -92,6 +92,11 @@ return [
     'section_pg_personal' => 'PG Assignment & Personal Details',
     'section_stay_payment' => 'Stay & Payment Details',
     'section_emergency_address' => 'Emergency Contact & Address',
+    'section_rent_identity' => 'Rent & Identity',
+    'personal_details' => 'Personal Details',
+    'all_tenants' => 'All Tenants',
+    'payment_records' => 'Payment Records',
+    'payment_records_hint' => 'All payments recorded for this tenant',
 
     // Print
     'print' => 'Print',
@@ -122,4 +127,25 @@ return [
     'updated' => 'Tenant updated successfully',
     'deleted' => 'Tenant deleted successfully',
     'restored' => 'Tenant restored successfully',
+
+    // Payment history
+    'payment_history' => 'Payment History',
+    'total_payments' => 'Total Payments',
+    'total_paid' => 'Total Paid',
+    'pending_amount' => 'Pending Amount',
+    'payment_date' => 'Payment Date',
+    'amount' => 'Amount',
+    'reference_no' => 'Reference No',
+    'remarks' => 'Remarks',
+    'verified' => 'Verified',
+    'pending' => 'Pending',
+    'records' => 'Records',
+    'receipt' => 'Receipt',
+    'download_receipt' => 'Download Receipt',
+    'receipt_pending' => 'Receipt available after verification',
+    'no_payments' => 'No payment records found.',
+    'showing' => 'Showing',
+    'of' => 'of',
+    'previous' => 'Previous',
+    'next_page' => 'Next',
 ];
