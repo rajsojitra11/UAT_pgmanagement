@@ -51,6 +51,7 @@
             <thead>
                 <tr>
                     <th>#</th>
+                    <th>{{ __('tenant::message.full_name') }}</th>
                     <th>{{ __('tenant::message.pg') }}</th>
                     <th>{{ __('tenant::message.room') }}</th>
                     <th>{{ __('tenant::message.checkin_date') }}</th>
@@ -237,6 +238,7 @@
             order: [[0, 'desc']],
             columns: [
                 { data: 'id', render: function(data, type, row, meta) { return meta.row + meta.settings._iDisplayStart + 1; }, orderable: false, width: '50px' },
+                { data: 'name', name: 'name', render: function(data) { return data || '—'; } },
                 { data: 'pg_name', name: 'pg_name', orderable: false, searchable: false },
                 { data: 'room_no', name: 'room_no', orderable: false, searchable: false },
                 { data: 'checkin_date', name: 'checkin_date', render: function(data) { return window.erpDate ? window.erpDate(data) : (data || '-'); } },

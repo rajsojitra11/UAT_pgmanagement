@@ -8,6 +8,7 @@ return [
     'tenant_registration' => 'Tenant Registration',
     'list' => 'Tenant List',
     'name' => 'Organization Name',
+    'full_name' => 'Full Name',
     'tenant_name' => 'Organization / Business Name',
     'user_email' => 'User Email',
     'email' => 'Email',

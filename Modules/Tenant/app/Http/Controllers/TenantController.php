@@ -36,7 +36,7 @@ class TenantController extends Controller
         if (request()->ajax()) {
             $user = auth()->user();
             $query = Tenant::with('user', 'pg', 'room')
-                ->select('id', 'public_id', 'user_id', 'pg_id', 'room_id', 'email', 'phone', 'checkin_date', 'monthly_rent', 'status');
+                ->select('id', 'public_id', 'user_id', 'pg_id', 'room_id', 'name', 'email', 'phone', 'checkin_date', 'monthly_rent', 'status');
 
             if ($user->hasRole('Pg_Admin')) {
                 $query->whereHas('pg', fn ($q) => $q->where('owner_id', $user->id));
@@ -44,7 +44,8 @@ class TenantController extends Controller
 
             if ($search = trim((string) request('filter_search'))) {
                 $query->where(function ($q) use ($search) {
-                    $q->where('email', 'like', "%{$search}%")
+                    $q->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%")
                         ->orWhere('phone', 'like', "%{$search}%");
                 });
             }
